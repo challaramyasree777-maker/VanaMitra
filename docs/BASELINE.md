@@ -36,3 +36,4 @@ Recorded before modifying any application source files on 2026-12-10.
 | Voice Golden | `npm run voice:golden` | 0 | **PASS** (45/45 = 100.0%). |
 | Production Build | `npm run build` | 1 | **FAIL**: `[vite]: Rolldown failed to resolve import "react-is"` from `recharts/es6/util/ReactUtils.js`; also main chunk `index-*.js` is `2,701.07 kB`. |
 | Dependency Audit | `npm audit --audit-level=moderate` | 1 | **FAIL**: 4 moderate vulnerabilities (`glob <=14.0.5`, `minimatch 7.0.0 - 11.0.7` via `vite-plugin-pwa -> workbox-build`). |
+

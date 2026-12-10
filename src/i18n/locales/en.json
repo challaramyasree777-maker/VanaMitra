@@ -139,7 +139,9 @@
     "yesWord": "Yes",
     "noWord": "No",
     "automated": "Automated",
-    "indicative": "Indicative"
+    "indicative": "Indicative",
+    "acre": "acre",
+    "year": "year"
   },
   "shell": {
     "enterPinTitle": "Enter 4-Digit App PIN",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "Auto-hidden",
     "acceptRiskMoveBtn": "Accept Risk & Continue",
     "typicalLeaseRatesTitle": "Typical lease rates near you",
-    "typicalLeaseRatesNote": "District reference figures only. Actual terms depend on soil, water, and your stamped written agreement."
+    "typicalLeaseRatesNote": "District reference figures only. Actual terms depend on soil, water, and your stamped written agreement.",
+    "typicalLeaseRatesNotEnough": "Not enough data yet ({{count}} of 5 comparable offers needed).",
+    "inAppOffersSource": "In-app comparable offers",
+    "comparableCountLabel": "from {{count}} in-app offers"
   },
   "company": {
     "portalChip": "Agro Enterprise Workspace",

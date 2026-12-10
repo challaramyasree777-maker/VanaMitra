@@ -139,7 +139,9 @@
     "yesWord": "అవును",
     "noWord": "కాదు",
     "automated": "స్వయంచాలక",
-    "indicative": "సూచక"
+    "indicative": "సూచక",
+    "acre": "ఎకరం",
+    "year": "సంవత్సరం"
   },
   "shell": {
     "enterPinTitle": "4-అంకెల యాప్ PIN నమోదు చేయండి",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "స్వయంచాలకంగా దాచబడింది",
     "acceptRiskMoveBtn": "రిస్క్ అంగీకరించి కొనసాగండి",
     "typicalLeaseRatesTitle": "మీ ప్రాంతంలో సాధారణ కౌలు ధరలు",
-    "typicalLeaseRatesNote": "జిల్లా సూచన ధరలు మాత్రమే. నిజమైన ధర నేల, నీరు మరియు రాతపూర్వక ఒప్పందంపై ఆధారపడి ఉంటుంది."
+    "typicalLeaseRatesNote": "జిల్లా సూచన ధరలు మాత్రమే. నిజమైన ధర నేల, నీరు మరియు రాతపూర్వక ఒప్పందంపై ఆధారపడి ఉంటుంది.",
+    "typicalLeaseRatesNotEnough": "ఇంకా తగినంత డేటా లేదు (5 పోల్చదగిన ఆఫర్లలో {{count}} మాత్రమే ఉన్నాయి).",
+    "inAppOffersSource": "యాప్‌లోని పోల్చదగిన ఆఫర్లు",
+    "comparableCountLabel": "{{count}} యాప్ ఆఫర్ల నుండి"
   },
   "company": {
     "portalChip": "వ్యవసాయ సంస్థ వర్క్‌స్పేస్",

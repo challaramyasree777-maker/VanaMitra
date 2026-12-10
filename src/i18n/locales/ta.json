@@ -139,7 +139,9 @@
     "yesWord": "ஆம்",
     "noWord": "இல்லை",
     "automated": "தானியங்கி",
-    "indicative": "குறிப்பு"
+    "indicative": "குறிப்பு",
+    "acre": "ஏக்கர்",
+    "year": "ஆண்டு"
   },
   "shell": {
     "enterPinTitle": "4-இலக்க ஆப் PIN உள்ளிடவும்",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "தானாக மறைக்கப்பட்டது",
     "acceptRiskMoveBtn": "பொறுப்பை ஏற்று தொடர்",
     "typicalLeaseRatesTitle": "உங்கள் பகுதி வழக்கமான குத்தகை விலைகள்",
-    "typicalLeaseRatesNote": "மாவட்ட மாதிரி விலைகள் மட்டும். மண், நீர் மற்றும் எழுத்து ஒப்பந்தத்தைப் பொறுத்து மாறும்."
+    "typicalLeaseRatesNote": "மாவட்ட மாதிரி விலைகள் மட்டும். மண், நீர் மற்றும் எழுத்து ஒப்பந்தத்தைப் பொறுத்து மாறும்.",
+    "typicalLeaseRatesNotEnough": "இன்னும் போதுமான தரவு இல்லை (5 ஒப்பீட்டு சலுகைகளில் {{count}} மட்டுமே உள்ளன).",
+    "inAppOffersSource": "செயலியில் உள்ள ஒப்பீட்டு சலுகைகள்",
+    "comparableCountLabel": "{{count}} செயலி சலுகைகளிலிருந்து"
   },
   "company": {
     "portalChip": "வேளாண் நிறுவனப் பணியிடம்",

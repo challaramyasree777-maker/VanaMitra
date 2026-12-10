@@ -7,3 +7,4 @@
 - **Evidence**: Never claim PASS without running checks/tests; save evidence under `docs/evidence/`. No fabricated dataset/model claims—everything must match `data/manifest.json`.
 - **UI & i18n**: Mobile-first (`>=56px` tap targets, Listen button), 8 locales (`kn`, `hi`, `te`, `en`, `ta`, `mr`, `bn`, `ml`) with `npm run i18n:check` passing, no hardcoded UI strings.
 - **Code & Concurrency**: Use `npm` only. Keep `AppContext`, huge workspaces, and `server.ts` edits sequential; use parallel subagents only for independent folders (`scripts/data`, `scripts/ml`, `docs`, `i18n`).
+

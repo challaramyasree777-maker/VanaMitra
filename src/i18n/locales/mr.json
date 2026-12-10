@@ -139,7 +139,9 @@
     "yesWord": "होय",
     "noWord": "नाही",
     "automated": "स्वयंचलित",
-    "indicative": "सूचक"
+    "indicative": "सूचक",
+    "acre": "एकर",
+    "year": "वर्ष"
   },
   "shell": {
     "enterPinTitle": "४-अंकी अॅप PIN टाका",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "आपोआप लपवले",
     "acceptRiskMoveBtn": "जोखीम मान्य करून पुढे जा",
     "typicalLeaseRatesTitle": "तुमच्या जवळचे सरासरी भाडेपट्टा दर",
-    "typicalLeaseRatesNote": "फक्त जिल्हा संदर्भ दर. प्रत्यक्ष दर माती, पाणी आणि लेखी करारावर अवलंबून असतात."
+    "typicalLeaseRatesNote": "फक्त जिल्हा संदर्भ दर. प्रत्यक्ष दर माती, पाणी आणि लेखी करारावर अवलंबून असतात.",
+    "typicalLeaseRatesNotEnough": "अजून पुरेसा डेटा नाही (5 तुलनात्मक प्रस्तावांपैकी {{count}} उपलब्ध).",
+    "inAppOffersSource": "अॅपमधील तुलनात्मक प्रस्ताव",
+    "comparableCountLabel": "{{count}} अॅप प्रस्तावांमधून"
   },
   "company": {
     "portalChip": "कृषी उद्योग कार्यक्षेत्र",

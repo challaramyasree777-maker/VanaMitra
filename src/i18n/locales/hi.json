@@ -139,7 +139,9 @@
     "yesWord": "हाँ",
     "noWord": "नहीं",
     "automated": "स्वचालित",
-    "indicative": "सांकेतिक"
+    "indicative": "सांकेतिक",
+    "acre": "एकड़",
+    "year": "साल"
   },
   "shell": {
     "enterPinTitle": "4-अंकों का ऐप PIN दर्ज करें",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "स्वतः छुपाया गया",
     "acceptRiskMoveBtn": "जोखिम स्वीकार कर आगे बढ़ें",
     "typicalLeaseRatesTitle": "आपके आसपास सामान्य पट्टा दर",
-    "typicalLeaseRatesNote": "केवल जिला संदर्भ दर। वास्तविक शर्तें मिट्टी, पानी और लिखित अनुबंध पर निर्भर करती हैं।"
+    "typicalLeaseRatesNote": "केवल जिला संदर्भ दर। वास्तविक शर्तें मिट्टी, पानी और लिखित अनुबंध पर निर्भर करती हैं।",
+    "typicalLeaseRatesNotEnough": "अभी पर्याप्त डेटा नहीं है (5 तुलनीय प्रस्तावों में से {{count}} उपलब्ध)।",
+    "inAppOffersSource": "ऐप के तुलनीय प्रस्ताव",
+    "comparableCountLabel": "{{count}} ऐप प्रस्तावों से"
   },
   "company": {
     "portalChip": "कृषि उद्यम कार्यक्षेत्र",

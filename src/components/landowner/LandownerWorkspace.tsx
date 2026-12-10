@@ -27,7 +27,6 @@ import { useRegisterAction } from '../../voice/VoiceContext';
 import { TrafficLightStatus } from '../common/AgronomyVisuals';
 import { LeafletParcelMap } from '../common/LeafletParcelMap';
 import { TransparencyAppealSheet } from '../common/TransparencyAppealSheet';
-import { Phase3Modules } from '../phase3/Phase3Modules';
 import { DataBadge } from '../../shared/DataBadge';
 import { Button, Card, Chip, EmptyState, Field, INPUT_CLASS, Sheet, Stat } from '../ui';
 
@@ -452,29 +451,49 @@ export const LandownerWorkspace: React.FC = () => {
             </div>
           </Card>
 
-          {/* Compact Typical Lease Rates Reference Card (no farming tools / ledger / mandi) */}
-          <Card className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#1A2419]">
-                {t('landowner.typicalLeaseRatesTitle', { defaultValue: 'Typical lease rates near you' })}
-              </h2>
-              <DataBadge status="SAMPLE" source="Indicative Local Benchmark" compact />
-            </div>
-            <p className="text-sm text-[#1A2419] tabular-nums font-semibold">
-              {activeParcel?.waterSource === 'rainfed'
-                ? '₹9,000 – ₹16,000 / acre / year'
-                : '₹18,000 – ₹28,000 / acre / year'}{' '}
-              <span className="font-normal text-xs text-[#526050]">
-                ({activeParcel ? `${activeParcel.district} · ${activeParcel.waterSource}` : t('common.indicative', { defaultValue: 'Indicative benchmark' })})
-              </span>
-            </p>
-            <p className="text-xs text-[#526050]">
-              {t('landowner.typicalLeaseRatesNote', {
-                defaultValue:
-                  'Non-binding reference range based on water availability and soil type. Final terms depend on crop, duration, and local revenue rules.',
-              })}
-            </p>
-          </Card>
+          {/* Compact Typical Lease Rates Reference Card (ONLY from in-app comparable offers; "not enough data yet" if < 5) */}
+          {(() => {
+            const comparableRates = [
+              ...bids
+                .filter((b) => typeof b.amountPerAcreInr === 'number' && b.amountPerAcreInr > 0)
+                .map((b) => b.amountPerAcreInr),
+              ...deals
+                .filter((d) => typeof d.amountPerAcreInr === 'number' && d.amountPerAcreInr > 0)
+                .map((d) => d.amountPerAcreInr),
+            ].sort((a, b) => a - b);
+            const hasEnough = comparableRates.length >= 5;
+            const lowRate = hasEnough ? comparableRates[Math.floor(comparableRates.length * 0.25)] : 0;
+            const highRate = hasEnough ? comparableRates[Math.floor(comparableRates.length * 0.75)] : 0;
+            return (
+              <Card className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-[#1A2419]">
+                    {t('landowner.typicalLeaseRatesTitle')}
+                  </h2>
+                  <DataBadge
+                    status={hasEnough ? 'LIVE' : 'UNAVAILABLE'}
+                    source={t('landowner.inAppOffersSource')}
+                    compact
+                  />
+                </div>
+                {hasEnough ? (
+                  <p className="text-sm text-[#1A2419] tabular-nums font-semibold">
+                    {formatINR(lowRate)} – {formatINR(highRate)} / {t('common.acre')} / {t('common.year')}{' '}
+                    <span className="font-normal text-xs text-[#526050]">
+                      ({t('landowner.comparableCountLabel', { count: comparableRates.length })})
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm font-medium text-[#526050]">
+                    {t('landowner.typicalLeaseRatesNotEnough', { count: comparableRates.length })}
+                  </p>
+                )}
+                <p className="text-xs text-[#526050]">
+                  {t('landowner.typicalLeaseRatesNote')}
+                </p>
+              </Card>
+            );
+          })()}
 
           {/* L09 Performance Monitoring Overview */}
           {deals.length > 0 && (
@@ -847,8 +866,6 @@ export const LandownerWorkspace: React.FC = () => {
                       </Card>
                     )}
                   </Card>
-
-                  <Phase3Modules parcelId={activeParcel.id} />
                 </div>
               )}
             </>

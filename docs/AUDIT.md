@@ -152,3 +152,11 @@ Generated during Phase 0.1 full-repository read pass across `src/`, `server/`, `
 | `POST /api/trust/compute` | Server-side TrustSignal computation | **Firebase Bearer** | 512 KB, Zod `trustCompute` |
 | `POST /api/jobs/*` | Scheduled mandi/knowledge/schemes/health/digest jobs | **Cloud Scheduler OIDC or `X-Job-Secret`** | 512 KB |
 
+---
+
+## 6. Phase 1 Relocations & Role Isolation Changes
+- **State Split**: `src/context/AppContext.tsx` (3,416 lines) split into `src/shared/context/AppContextTypes.ts`, `src/shared/context/AuthSessionContext.tsx`, `src/shared/context/MarketplaceSharedContext.tsx`, `src/roles/farmer/FarmerStore.tsx`, `src/roles/landowner/LandownerStore.tsx`, `src/roles/company/CompanyStore.tsx`, with `src/context/AppContext.tsx` as a slim ~180-line composer.
+- **Shared Barrel Modules**: `src/shared/domain/index.ts`, `src/shared/services/index.ts`, `src/shared/ui/index.ts`.
+- **Landowner Isolation**: Removed `Phase3Modules` (Satellite NDVI & FPO Collective) from `src/components/landowner/LandownerWorkspace.tsx`; replaced hardcoded SAMPLE lease benchmark with an in-app comparable-offers calculator showing `"Not enough data yet"` when `< 5` offers exist.
+- **G1 Guard (d) Enforcement**: Restricted the connector-degraded notice in `src/shared/RoleHeader.tsx` to `user.isOwner || user.isAdmin` only.
+

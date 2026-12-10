@@ -139,7 +139,9 @@
     "yesWord": "হ্যাঁ",
     "noWord": "না",
     "automated": "স্বয়ংক্রিয়",
-    "indicative": "সূচক"
+    "indicative": "সূচক",
+    "acre": "একর",
+    "year": "বছর"
   },
   "shell": {
     "enterPinTitle": "৪-সংখ্যার অ্যাপ PIN দিন",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "স্বয়ংক্রিয়ভাবে লুকানো",
     "acceptRiskMoveBtn": "ঝুঁকি মেনে এগিয়ে যান",
     "typicalLeaseRatesTitle": "আপনার এলাকার সাধারণ লিজ হার",
-    "typicalLeaseRatesNote": "শুধুমাত্র জেলা ভিত্তিক তথ্য। আসল শর্ত মাটি, জল এবং লিখিত চুক্তির উপর নির্ভর করে।"
+    "typicalLeaseRatesNote": "শুধুমাত্র জেলা ভিত্তিক তথ্য। আসল শর্ত মাটি, জল এবং লিখিত চুক্তির উপর নির্ভর করে।",
+    "typicalLeaseRatesNotEnough": "এখনও পর্যাপ্ত তথ্য নেই (৫টি তুলনীয় প্রস্তাবের মধ্যে {{count}}টি রয়েছে)।",
+    "inAppOffersSource": "অ্যাপ-মধ্যস্থ তুলনীয় প্রস্তাব",
+    "comparableCountLabel": "{{count}}টি অ্যাপ প্রস্তাব থেকে"
   },
   "company": {
     "portalChip": "কৃষি-ব্যবসা কর্মক্ষেত্র",

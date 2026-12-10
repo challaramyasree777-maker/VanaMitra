@@ -139,7 +139,9 @@
     "yesWord": "ಹೌದು",
     "noWord": "ಇಲ್ಲ",
     "automated": "ಸ್ವಯಂಚಾಲಿತ",
-    "indicative": "ಸೂಚಕ"
+    "indicative": "ಸೂಚಕ",
+    "acre": "ಎಕರೆ",
+    "year": "ವರ್ಷ"
   },
   "shell": {
     "enterPinTitle": "4-ಅಂಕಿಯ ಆಪ್ ಪಿನ್ ನಮೂದಿಸಿ",
@@ -917,7 +919,10 @@
     "autoHiddenChip": "ಸ್ವಯಂ ಮರೆಮಾಡಲಾಗಿದೆ",
     "acceptRiskMoveBtn": "ಜವಾಬ್ದಾರಿ ಒಪ್ಪಿ ಮುಂದುವರಿಸಿ",
     "typicalLeaseRatesTitle": "ನಿಮ್ಮ ಸಮೀಪದ ಸಾಮಾನ್ಯ ಗುತ್ತಿಗೆ ದರಗಳು",
-    "typicalLeaseRatesNote": "ಜಿಲ್ಲಾ ಮಟ್ಟದ ಅಂದಾಜು ದರಗಳು ಮಾತ್ರ. ನಿಜವಾದ ದರವು ಮಣ್ಣು, ನೀರು ಮತ್ತು ನೊಂದಾಯಿತ ಒಪ್ಪಂದವನ್ನು ಅವಲಂಬಿಸಿರುತ್ತದೆ."
+    "typicalLeaseRatesNote": "ಜಿಲ್ಲಾ ಮಟ್ಟದ ಅಂದಾಜು ದರಗಳು ಮಾತ್ರ. ನಿಜವಾದ ದರವು ಮಣ್ಣು, ನೀರು ಮತ್ತು ನೊಂದಾಯಿತ ಒಪ್ಪಂದವನ್ನು ಅವಲಂಬಿಸಿರುತ್ತದೆ.",
+    "typicalLeaseRatesNotEnough": "ಇನ್ನೂ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ (5 ಹೋಲಿಕೆ ಪ್ರಸ್ತಾಪಗಳಲ್ಲಿ {{count}} ಮಾತ್ರ ಇವೆ).",
+    "inAppOffersSource": "ಆ್ಯಪ್ ಒಳಗಿನ ಹೋಲಿಕೆ ಪ್ರಸ್ತಾಪಗಳು",
+    "comparableCountLabel": "{{count}} ಆ್ಯಪ್ ಪ್ರಸ್ತಾಪಗಳಿಂದ"
   },
   "company": {
     "portalChip": "ಕೃಷಿ ಉದ್ಯಮ ಕಾರ್ಯಸ್ಥಳ",

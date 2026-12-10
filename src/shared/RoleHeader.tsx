@@ -234,7 +234,7 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
           </div>
         )}
 
-        {degradedSources.length > 0 && (
+        {(user.isOwner || user.isAdmin) && degradedSources.length > 0 && (
           <div className="bg-[#FFF8E1] border-t border-[#F9A825]/40 text-[#92400E] px-3 py-1 text-center text-[11px] font-medium">
             {t('guardian.connectorDegradedBanner', {
               defaultValue: 'Some data connectors are using cached or sample values:',
