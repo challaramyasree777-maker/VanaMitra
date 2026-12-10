@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
+import { SUPPORTED_LANGUAGES } from '../../i18n';
+import { LanguageCode } from '../../domain/types';
 import { useVoiceCopilot } from '../../voice/VoiceContext';
 import { getLikelyHelpTasks } from '../../voice/search';
 
@@ -170,7 +172,19 @@ export const VoiceCopilotDrawer: React.FC = () => {
                 )}
                 {runtimeBadgeLabel}
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap">
+                <select
+                  aria-label={t('onboarding.selectLanguage')}
+                  value={app.language}
+                  onChange={(e) => app.setLanguage(e.target.value as LanguageCode)}
+                  className="rounded-lg border border-[#E2DFD5] bg-white px-2 py-1 text-xs font-semibold text-[#1A2419] cursor-pointer"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   onClick={() => {

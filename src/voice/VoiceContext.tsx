@@ -13,6 +13,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n';
 import { useApp } from '../context/AppContext';
 import { apiClient, LocalizedApiError } from '../services/apiClient';
 import { ACTION_CATALOGUE, getActionById } from './actions';
+import { detectUtteranceLanguage } from './languageDetect';
 import {
   assessVoiceFieldSafety,
   evaluateConfirmGate,
@@ -163,6 +164,13 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [runtimeMode, setRuntimeMode] = useState<VoiceRuntimeMode>(() =>
     typeof navigator !== 'undefined' && !navigator.onLine ? 'offline_grid' : 'live'
   );
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('vanamitra_voice_transport', runtimeMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [runtimeMode]);
   const [micConsentGranted, setMicConsentGranted] = useState<boolean>(
     () => typeof localStorage !== 'undefined' && localStorage.getItem(LS_MIC_CONSENT_KEY) === '1'
   );
@@ -340,6 +348,30 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       companyVerified: app.companyVerification.verified,
       isAdmin: Boolean(app.user?.isAdmin),
       online: app.isOnline,
+      activeTransport: runtimeMode,
+      dataProvenance: {
+        mandi: app.mandiPrices.length > 0
+          ? {
+              count: app.mandiPrices.length,
+              latestSource: app.mandiPrices[0].source,
+              latestDate: app.mandiPrices[0].arrivalDate,
+              badge:
+                app.mandiPrices[0].freshnessStatus ||
+                (app.mandiPrices[0].isDemo ? 'SAMPLE' : 'LIVE'),
+            }
+          : undefined,
+        ndvi: (() => {
+          const obs = activeParcel ? app.satelliteObs[activeParcel.id] : undefined;
+          return obs
+            ? {
+                parcelId: activeParcel!.id,
+                source: obs.source || 'Copernicus Sentinel-2',
+                asOfDate: obs.observedAt || '',
+                badge: obs.freshnessStatus || (obs.isDemo ? 'SAMPLE' : 'LIVE'),
+              }
+            : undefined;
+        })(),
+      },
       availableActionsHere,
       registeredFieldsHere,
     };
@@ -1148,9 +1180,15 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!cleaned) return;
       lastTranscriptRef.current = cleaned;
 
+      const langDetection = detectUtteranceLanguage(cleaned, app.language);
+      const effectiveLang =
+        langDetection.detectedLang && langDetection.confidence !== 'low'
+          ? langDetection.detectedLang
+          : app.language;
+
       // 1. Check spoken confirmation if dialog is active
       if (pendingConfRef.current) {
-        const verdict = matchesSpokenConfirmation(cleaned, app.language);
+        const verdict = matchesSpokenConfirmation(cleaned, effectiveLang);
         if (verdict === 'yes') {
           await confirmPendingAction();
           return;
@@ -1282,9 +1320,15 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setHeardText(cleaned);
       lastTranscriptRef.current = cleaned;
 
+      const langDetection = detectUtteranceLanguage(cleaned, app.language);
+      const effectiveLang =
+        langDetection.detectedLang && langDetection.confidence !== 'low'
+          ? langDetection.detectedLang
+          : app.language;
+
       // Client-side spoken confirmation check first if waiting on a confirmation
       if (pendingConfRef.current) {
-        const verdict = matchesSpokenConfirmation(cleaned, app.language);
+        const verdict = matchesSpokenConfirmation(cleaned, effectiveLang);
         if (verdict === 'yes') {
           await confirmPendingAction();
           return;
@@ -1322,7 +1366,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const ctx = getContextSnapshot();
         const turn = await apiClient.sendVoiceTurn({
           text: cleaned,
-          language: app.language,
+          language: effectiveLang,
           dialectStyle: app.dialect,
           contextSnapshot: ctx as unknown as Record<string, unknown>,
           history: turnHistoryRef.current.slice(-6),

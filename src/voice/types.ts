@@ -103,6 +103,21 @@ export interface CopilotContextSnapshot {
   companyVerified: boolean;
   isAdmin: boolean;
   online: boolean;
+  activeTransport?: string;
+  dataProvenance?: {
+    mandi?: {
+      count: number;
+      latestSource: string;
+      latestDate: string;
+      badge: string;
+    };
+    ndvi?: {
+      parcelId: string;
+      source: string;
+      asOfDate: string;
+      badge: string;
+    };
+  };
   availableActionsHere: Array<{
     id: string;
     label: string;
