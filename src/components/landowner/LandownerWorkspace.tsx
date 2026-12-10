@@ -985,7 +985,11 @@ export const LandownerWorkspace: React.FC = () => {
                           {bid.maskedBidderLabel}
                         </h3>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <Chip tone="amber">{t('landowner.notIndependentlyVerified')}</Chip>
+                          <Chip tone="amber">
+                            {bid.bidderTrustTier === 'system_checked'
+                              ? t('landowner.notIndependentlyVerified')
+                              : t('landowner.unverifiedCheckDetails')}
+                          </Chip>
                           {bid.ownerRiskAccepted && (
                             <Chip tone="green">{t('landowner.riskAcknowledgedChip')}</Chip>
                           )}

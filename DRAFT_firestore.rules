@@ -116,7 +116,7 @@ service cloud.firestore {
 
     function isValidCompany(data) {
       return data.keys().hasAll(['id', 'legalName', 'entityType', 'verificationStatus', 'ownerUserId'])
-        && data.keys().hasOnly(['id', 'legalName', 'tradeName', 'entityType', 'gstin', 'cinOrLlpin', 'udyamNumber', 'pan', 'businessEmail', 'domainEmailVerified', 'trustTier', 'verificationStatus', 'checks', 'registryDisclaimer', 'kybProviderMode', 'reportCount', 'ownerUserId', 'registeredAddress', 'operatingRegions', 'cropsOfInterest', 'website', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'legalName', 'tradeName', 'entityType', 'gstin', 'cinOrLlpin', 'udyamNumber', 'pan', 'businessEmail', 'domainEmailVerified', 'trustTier', 'verificationStatus', 'checks', 'registryDisclaimer', 'kybProviderMode', 'reportCount', 'ownerUserId', 'signatoryName', 'signatoryDesignation', 'signatoryPhone', 'signatoryPhoneOtpVerified', 'registeredAddress', 'operatingRegions', 'activities', 'cropsOfInterest', 'acreageRange', 'budgetRangeInr', 'documents', 'website', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.ownerUserId)
         && data.legalName is string && data.legalName.size() >= 2 && data.legalName.size() <= 160

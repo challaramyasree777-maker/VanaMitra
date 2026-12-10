@@ -438,7 +438,7 @@ export const CompanyPortal: React.FC = () => {
               <Stat label={t('company.statDiscovered')} value={discoverableParcels.length} />
               <Stat
                 label={t('company.statBidCap')}
-                value={`${myActiveBidCount}/${permissions.maxActiveBids}`}
+                value={myActiveBidCount}
               />
               <Stat label={t('company.ordersTitle')} value={orders.length} />
               <Stat
@@ -574,9 +574,7 @@ export const CompanyPortal: React.FC = () => {
                       >
                         {isBlockedParcel
                           ? t('company.listingSuspendedBtn')
-                          : permissions.remainingBids === 0
-                            ? t('company.bidCapBtn')
-                            : t('company.submitBidBtn')}
+                          : t('company.submitBidBtn')}
                       </Button>
                       <Button
                         size="compact"

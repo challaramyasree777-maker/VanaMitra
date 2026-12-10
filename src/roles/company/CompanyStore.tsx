@@ -541,3 +541,4 @@ export function useCompanyStore(): CompanyStoreValue {
   if (!ctx) throw new Error('useCompanyStore must be used inside CompanyStoreProvider');
   return ctx;
 }
+

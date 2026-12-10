@@ -19,7 +19,13 @@ import { HelpingFarmerSession, LanguageCode, StartIntent } from '../../domain/ty
 import { LGD_LOCATIONS } from '../../domain/seedData';
 import { normalizeIndianPhoneE164 } from '../../domain/validators';
 import { SUPPORTED_LANGUAGES } from '../../i18n';
-import { createPhoneRecaptcha, mapPhoneAuthError, requestPhoneOtp } from '../../services/firebaseClient';
+import {
+  EMAIL_LINK_STORAGE_KEY,
+  createPhoneRecaptcha,
+  hasPendingEmailSignInLink,
+  mapPhoneAuthError,
+  requestPhoneOtp,
+} from '../../services/firebaseClient';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { useApp } from '../../context/AppContext';
 import { useRegisterAction } from '../../voice/VoiceContext';
@@ -57,7 +63,6 @@ const INTENT_CARDS: Array<{
     titleKey: 'roleCompany',
     descKey: 'roleCompanyDesc',
     img: '/src/assets/images/role_agro_company_1795593425602.jpg',
-    badgeKey: 'onboarding.requiresKybBadge',
   },
 ];
 
@@ -92,6 +97,11 @@ export const OnboardingFlow: React.FC = () => {
     enterDemoMode,
     completeOnboardingUser,
     signInWithGoogle,
+    signInWithEmailPassword,
+    signUpWithEmailPassword,
+    sendEmailSignInLink,
+    completeEmailLinkSignIn,
+    sendPasswordReset,
     highContrast,
     setHighContrast,
   } = useApp();
@@ -99,6 +109,16 @@ export const OnboardingFlow: React.FC = () => {
 
   const [step, setStep] = useState<OnboardingStep>('language');
   const [selectedIntent, setSelectedIntent] = useState<StartIntent>('farm_own_land');
+
+  // Auth method & Email state
+  const [authTab, setAuthTab] = useState<'phone' | 'email_link' | 'email_password'>('phone');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
+  const [emailStatusMsg, setEmailStatusMsg] = useState<string | null>(null);
+  const [pendingEmailLink, setPendingEmailLink] = useState<boolean>(() => hasPendingEmailSignInLink());
+  const [verifiedEmail, setVerifiedEmail] = useState<string>('');
+  const [companyLegalName, setCompanyLegalName] = useState('');
 
   // Phone OTP state
   const [phoneInput, setPhoneInput] = useState('');
@@ -110,6 +130,34 @@ export const OnboardingFlow: React.FC = () => {
   const [verifiedUid, setVerifiedUid] = useState<string | null>(null);
   const [verifiedPhone, setVerifiedPhone] = useState<string>('');
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
+
+  useEffect(() => {
+    if (!pendingEmailLink) return;
+    setStep('auth');
+    setAuthTab('email_link');
+    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) : '';
+    if (saved) {
+      setEmailInput(saved);
+      setAuthBusy(true);
+      completeEmailLinkSignIn(saved)
+        .then((res) => {
+          setPendingEmailLink(false);
+          if (res.status === 'needs_onboarding') {
+            setVerifiedUid(res.uid);
+            setVerifiedEmail(res.email || saved);
+            if (res.displayName) {
+              const dn = res.displayName;
+              setNameInput((prev) => prev || dn);
+            }
+            setStep('intent');
+          }
+        })
+        .catch((err) => {
+          setAuthError(mapPhoneAuthError(err, language));
+        })
+        .finally(() => setAuthBusy(false));
+    }
+  }, [completeEmailLinkSignIn, language, pendingEmailLink]);
 
   // Post-OTP Helper toggle ("Who are you helping?" with farmer OTP consent)
   const [helpingToggle, setHelpingToggle] = useState(false);
@@ -187,6 +235,105 @@ export const OnboardingFlow: React.FC = () => {
     }
   };
 
+  const applyAuthResolution = (res: Awaited<ReturnType<typeof signInWithGoogle>>) => {
+    if (res.status === 'needs_onboarding') {
+      setVerifiedUid(res.uid);
+      if (res.email) setVerifiedEmail(res.email);
+      if (res.phoneNumber) setVerifiedPhone(res.phoneNumber);
+      if (res.displayName && !nameInput) setNameInput(res.displayName);
+      setStep('intent');
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    setEmailStatusMsg(null);
+    setAuthBusy(true);
+    try {
+      const res = await signInWithGoogle();
+      applyAuthResolution(res);
+    } catch (err) {
+      setAuthError(mapPhoneAuthError(err, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSendEmailLink = async () => {
+    setAuthError(null);
+    setEmailStatusMsg(null);
+    const clean = emailInput.trim();
+    if (!clean || !clean.includes('@')) {
+      setAuthError(mapPhoneAuthError({ code: 'auth/invalid-email' }, language));
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await sendEmailSignInLink(clean);
+      setEmailLinkSent(true);
+      setEmailStatusMsg(t('onboarding.emailLinkSentNotice', { email: clean }));
+    } catch (err) {
+      setAuthError(mapPhoneAuthError(err, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleCompleteEmailLink = async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const res = await completeEmailLinkSignIn(emailInput.trim() || undefined);
+      setPendingEmailLink(false);
+      applyAuthResolution(res);
+    } catch (err) {
+      setAuthError(mapPhoneAuthError(err, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleEmailPasswordAuth = async (mode: 'signin' | 'signup') => {
+    setAuthError(null);
+    setEmailStatusMsg(null);
+    const clean = emailInput.trim();
+    if (!clean || !clean.includes('@')) {
+      setAuthError(mapPhoneAuthError({ code: 'auth/invalid-email' }, language));
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      const res =
+        mode === 'signin'
+          ? await signInWithEmailPassword(clean, passwordInput)
+          : await signUpWithEmailPassword(clean, passwordInput);
+      applyAuthResolution(res);
+    } catch (err) {
+      setAuthError(mapPhoneAuthError(err, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    setAuthError(null);
+    setEmailStatusMsg(null);
+    const clean = emailInput.trim();
+    if (!clean || !clean.includes('@')) {
+      setAuthError(mapPhoneAuthError({ code: 'auth/invalid-email' }, language));
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await sendPasswordReset(clean);
+      setEmailStatusMsg(t('onboarding.passwordResetSentNotice'));
+    } catch (err) {
+      setAuthError(mapPhoneAuthError(err, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleSendHelperOtp = () => {
     setHelperError(null);
     const phoneCheck = normalizeIndianPhoneE164(helperFarmerPhone);
@@ -227,7 +374,9 @@ export const OnboardingFlow: React.FC = () => {
     await completeOnboardingUser({
       uid: verifiedUid || `local_${Date.now()}`,
       name: nameInput.trim(),
-      phoneE164: verifiedPhone || normalizeIndianPhoneE164(phoneInput).e164 || '+919900000000',
+      phoneE164: verifiedPhone || normalizeIndianPhoneE164(phoneInput).e164 || '',
+      email: verifiedEmail || emailInput.trim() || undefined,
+      companyLegalName: selectedIntent === 'company' ? companyLegalName.trim() || nameInput.trim() : undefined,
       startIntent: selectedIntent,
       language,
       state: stateName,
@@ -405,67 +554,157 @@ export const OnboardingFlow: React.FC = () => {
           </Card>
         )}
 
-        {/* STEP 3: Phone -> OTP + Google + Helper Mode + Demo Shortcuts */}
+        {/* STEP 3: Phone OTP + Email Link + Email/Password + Google + Helper Mode + Demo Shortcuts */}
         {step === 'auth' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <Card padding="lg" className="lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#1B5E20]">
-                <Smartphone className="w-4 h-4 shrink-0" />
-                <span>{t('onboarding.phoneHeader')}</span>
+              <div className="flex flex-wrap gap-2">
+                <Chip interactive active={authTab === 'phone'} onClick={() => { setAuthTab('phone'); setAuthError(null); }}>
+                  {t('onboarding.authTabPhone')}
+                </Chip>
+                <Chip interactive active={authTab === 'email_link'} onClick={() => { setAuthTab('email_link'); setAuthError(null); }}>
+                  {t('onboarding.authTabEmailLink')}
+                </Chip>
+                <Chip interactive active={authTab === 'email_password'} onClick={() => { setAuthTab('email_password'); setAuthError(null); }}>
+                  {t('onboarding.authTabEmailPass')}
+                </Chip>
               </div>
-              <h1 className="text-2xl font-bold text-[#1A2419]">{t('onboarding.verifyPhoneTitle')}</h1>
-              <p className="text-sm text-[#526050]">{t('onboarding.verifyPhoneDesc')}</p>
 
-              <Field label={t('phoneLabel')}>
-                <div className="flex items-center gap-2">
-                  <span className="min-h-[48px] inline-flex items-center rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] px-3 text-sm font-mono-num">
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
-                    placeholder="9876543210"
-                    className={`${INPUT_CLASS} font-mono-num`}
-                  />
-                </div>
-              </Field>
+              {authTab === 'phone' && (
+                <>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1B5E20]">
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    <span>{t('onboarding.phoneHeader')}</span>
+                  </div>
+                  <h1 className="text-2xl font-bold text-[#1A2419]">{t('onboarding.verifyPhoneTitle')}</h1>
+                  <p className="text-sm text-[#526050]">{t('onboarding.verifyPhoneDesc')}</p>
 
-              {!confirmationResult ? (
-                <Button fullWidth disabled={authBusy} onClick={handleSendOtp}>
-                  {authBusy ? t('onboarding.sendingOtp') : t('sendOtp')}
-                </Button>
-              ) : (
+                  <Field label={t('phoneLabel')}>
+                    <div className="flex items-center gap-2">
+                      <span className="min-h-[48px] inline-flex items-center rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] px-3 text-sm font-mono-num">
+                        +91
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
+                        placeholder="9876543210"
+                        className={`${INPUT_CLASS} font-mono-num`}
+                      />
+                    </div>
+                  </Field>
+
+                  {!confirmationResult ? (
+                    <Button fullWidth disabled={authBusy} onClick={handleSendOtp}>
+                      {authBusy ? t('onboarding.sendingOtp') : t('sendOtp')}
+                    </Button>
+                  ) : (
+                    <div className="space-y-3">
+                      <Field label={t('onboarding.enterSmsOtp')}>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpInput}
+                          onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
+                          placeholder="123456"
+                          className={`${INPUT_CLASS} font-mono-num tracking-widest`}
+                        />
+                      </Field>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          disabled={authBusy || otpInput.length < 6}
+                          onClick={handleVerifyOtp}
+                          className="flex-1"
+                        >
+                          {t('verifyOtp')}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={resendTimer > 0}
+                          onClick={handleSendOtp}
+                        >
+                          {resendTimer > 0 ? `${t('resendIn')} ${resendTimer}s` : t('onboarding.resend')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {authTab === 'email_link' && (
                 <div className="space-y-3">
-                  <Field label={t('onboarding.enterSmsOtp')}>
+                  <h1 className="text-2xl font-bold text-[#1A2419]">{t('onboarding.authTabEmailLink')}</h1>
+                  <Field label={t('onboarding.emailLabel')}>
                     <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-                      placeholder="123456"
-                      className={`${INPUT_CLASS} font-mono-num tracking-widest`}
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="name@bmsit.in"
+                      className={INPUT_CLASS}
+                    />
+                  </Field>
+                  {pendingEmailLink ? (
+                    <Button fullWidth disabled={authBusy} onClick={handleCompleteEmailLink}>
+                      {t('onboarding.completeEmailLinkBtn')}
+                    </Button>
+                  ) : (
+                    <Button fullWidth disabled={authBusy} onClick={handleSendEmailLink}>
+                      {t('onboarding.sendEmailLinkBtn')}
+                    </Button>
+                  )}
+                  {emailLinkSent && emailStatusMsg && (
+                    <Card variant="tint" padding="sm" className="text-sm text-[#1B5E20]">
+                      {emailStatusMsg}
+                    </Card>
+                  )}
+                </div>
+              )}
+
+              {authTab === 'email_password' && (
+                <div className="space-y-3">
+                  <h1 className="text-2xl font-bold text-[#1A2419]">{t('onboarding.authTabEmailPass')}</h1>
+                  <Field label={t('onboarding.emailLabel')}>
+                    <input
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="name@company.com"
+                      className={INPUT_CLASS}
+                    />
+                  </Field>
+                  <Field label={t('onboarding.passwordLabel')}>
+                    <input
+                      type="password"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="••••••••"
+                      className={INPUT_CLASS}
                     />
                   </Field>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={authBusy || otpInput.length < 6}
-                      onClick={handleVerifyOtp}
-                      className="flex-1"
-                    >
-                      {t('verifyOtp')}
+                    <Button disabled={authBusy} onClick={() => handleEmailPasswordAuth('signin')} className="flex-1">
+                      {t('onboarding.signInEmailBtn')}
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={resendTimer > 0}
-                      onClick={handleSendOtp}
+                      disabled={authBusy}
+                      onClick={() => handleEmailPasswordAuth('signup')}
+                      className="flex-1"
                     >
-                      {resendTimer > 0 ? `${t('resendIn')} ${resendTimer}s` : t('onboarding.resend')}
+                      {t('onboarding.createAccountEmailBtn')}
                     </Button>
                   </div>
+                  <Button variant="ghost" size="compact" disabled={authBusy} onClick={handlePasswordReset}>
+                    {t('onboarding.forgotPasswordBtn')}
+                  </Button>
+                  {emailStatusMsg && (
+                    <Card variant="tint" padding="sm" className="text-sm text-[#1B5E20]">
+                      {emailStatusMsg}
+                    </Card>
+                  )}
                 </div>
               )}
 
@@ -555,7 +794,7 @@ export const OnboardingFlow: React.FC = () => {
               </Card>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <Button variant="secondary" onClick={signInWithGoogle}>
+                <Button variant="secondary" disabled={authBusy} onClick={handleGoogleSignIn}>
                   {t('onboarding.googleSignIn')}
                 </Button>
                 {verifiedUid && (
@@ -690,6 +929,34 @@ export const OnboardingFlow: React.FC = () => {
               <h1 className="text-2xl font-bold text-[#1A2419]">{t('onboarding.completeProfileTitle')}</h1>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {selectedIntent === 'company' && (
+                  <>
+                    <Field label={t('onboarding.companyLegalNameLabel')} className="sm:col-span-2">
+                      <input
+                        required
+                        type="text"
+                        value={companyLegalName}
+                        onChange={(e) => setCompanyLegalName(e.target.value)}
+                        placeholder={t('onboarding.companyLegalNameLabel')}
+                        className={INPUT_CLASS}
+                      />
+                    </Field>
+                    {!verifiedPhone && (
+                      <Field label={t('onboarding.companyContactPhoneLabel')} className="sm:col-span-2">
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={phoneInput}
+                          onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
+                          placeholder="9876543210"
+                          className={`${INPUT_CLASS} font-mono-num`}
+                        />
+                      </Field>
+                    )}
+                  </>
+                )}
+
                 <Field label={t('onboarding.fullNameLabel')} className="sm:col-span-2">
                   <div className="flex gap-2">
                     <input

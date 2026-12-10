@@ -21,7 +21,7 @@ import {
 } from './seedData';
 import { isAuthorizedJobSecret } from '../../server/services/guardianStore';
 
-test('Company verification validates GSTIN checksum, embedded PAN, state match, CIN, and Gmail acceptance', () => {
+test('Company verification validates GSTIN checksum, embedded PAN, state match, CIN, and any email domain (Gmail / college / business)', () => {
   const outcome = runDeterministicCompanyChecks(
     {
       companyId: 'comp_test_01',
@@ -46,6 +46,20 @@ test('Company verification validates GSTIN checksum, embedded PAN, state match, 
   assert.equal(outcome.registryDisclaimer, REGISTRY_DISCLAIMER_TEXT);
   const emailCheck = outcome.checks.find((c) => c.id === 'chk_email');
   assert.equal(emailCheck?.status, 'pass');
+
+  const collegePerms = evaluateCompanyPermissions(
+    {
+      ...DEMO_COMPANIES[0],
+      trustTier: 'registered',
+      businessEmail: 'tester@bmsit.in',
+      signatoryPhone: '',
+    },
+    12,
+    false
+  );
+  assert.equal(collegePerms.canSubmitBids, true);
+  assert.ok(collegePerms.remainingBids > 100);
+  assert.match(collegePerms.bidDisclaimerBadge, /Not verified/i);
 });
 
 test('Company verification rejects GSTIN/PAN mismatch, GSTIN/address state mismatch, and duplicate GSTIN/phone', () => {
@@ -140,7 +154,7 @@ test('Company permissions allow immediate registered access with warning, and ri
   );
   assert.equal(registeredPerms.canBrowseApproxListings, true);
   assert.equal(registeredPerms.canSubmitBids, true);
-  assert.equal(registeredPerms.bidDisclaimerBadge, 'Unverified · Documents not checked');
+  assert.equal(registeredPerms.bidDisclaimerBadge, 'Not verified. Check before sharing details');
   assert.equal(registeredPerms.canRevealIdentityOrContact, false);
 
   const systemPermsPendingRisk = evaluateCompanyPermissions(
@@ -149,7 +163,7 @@ test('Company permissions allow immediate registered access with warning, and ri
     false
   );
   assert.equal(systemPermsPendingRisk.canSubmitBids, true);
-  assert.equal(systemPermsPendingRisk.bidDisclaimerBadge, 'Documents checked by system · not independently verified');
+  assert.equal(systemPermsPendingRisk.bidDisclaimerBadge, 'Documents checked by system');
   assert.equal(systemPermsPendingRisk.canRevealIdentityOrContact, false);
   assert.equal(systemPermsPendingRisk.canEnterAgreementStage, false);
 

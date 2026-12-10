@@ -424,29 +424,29 @@ export function evaluateCompanyPermissions(
       canBrowseApproxListings: true,
       canSendInterestAndQuestions: true,
       canSubmitBids: true,
-      maxActiveBids: 50,
-      remainingBids: Math.max(0, 50 - activeBidCount),
+      maxActiveBids: 999999,
+      remainingBids: 999999,
       bidRateLimitNote: 'Documents checked by system · not independently verified.',
-      bidDisclaimerBadge: 'Documents checked by system · not independently verified',
+      bidDisclaimerBadge: 'Documents checked by system',
       canRevealIdentityOrContact: ownerRiskAccepted,
       canEnterAgreementStage: ownerRiskAccepted,
     };
   }
 
-  // Frictionless onboarding: registered companies can browse approximate (~3km) listings and send offers
-  // immediately once name + contact are entered, with an explicit unverified warning to landowners.
+  // Frictionless onboarding: any signed-in company can browse approximate (~3km) listings and send offers
+  // immediately once name + contact (email or phone) are entered, with zero bid cap and no domain restriction.
   return {
     trustTier: 'registered',
     canPreviewReadOnly: true,
     canBrowseApproxListings: hasBasicProfile,
     canSendInterestAndQuestions: hasBasicProfile,
     canSubmitBids: hasBasicProfile,
-    maxActiveBids: 25,
-    remainingBids: Math.max(0, 25 - activeBidCount),
+    maxActiveBids: 999999,
+    remainingBids: 999999,
     bidRateLimitNote: hasBasicProfile
-      ? 'Unverified · Documents not checked (exact owner location and contact stay hidden until deal acceptance).'
+      ? 'Not verified. Check before sharing details (exact owner location and contact stay hidden until deal acceptance).'
       : 'Add company name and contact details to start sending offers.',
-    bidDisclaimerBadge: 'Unverified · Documents not checked',
+    bidDisclaimerBadge: 'Not verified. Check before sharing details',
     canRevealIdentityOrContact: false,
     canEnterAgreementStage: ownerRiskAccepted,
   };

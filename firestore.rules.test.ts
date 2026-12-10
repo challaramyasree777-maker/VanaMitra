@@ -48,7 +48,7 @@ test('Dirty Dozen #11 & #12: ID poisoning guard isValidId and scoped allow list 
   assert.match(rulesText, /match \/landDocuments\/\{docId\}[\s\S]*allow list: if isSignedIn\(\) && \(resource\.data\.ownerId == request\.auth\.uid \|\| isAdmin\(\)\)/);
 });
 
-test('Guardian rules: append-only decisions, owner inbox, trustTier lock, and zero stub collections', () => {
+test('Guardian rules: append-only decisions, owner inbox, trustTier lock, frictionless company fields, and zero stub collections', () => {
   assert.doesNotMatch(rulesText, /match \/governanceRoles\//);
   assert.doesNotMatch(rulesText, /match \/humanReviewQueue\//);
   assert.doesNotMatch(rulesText, /match \/sensorDevices\//);
@@ -56,6 +56,8 @@ test('Guardian rules: append-only decisions, owner inbox, trustTier lock, and ze
   assert.match(rulesText, /match \/guardianDecisions\/\{decisionId\}[\s\S]*allow update, delete: if false;/);
   assert.match(rulesText, /match \/ownerInboxMessages\/\{msgId\}[\s\S]*incoming\(\)\.senderUid == request\.auth\.uid/);
   assert.match(rulesText, /match \/companies\/\{companyId\}[\s\S]*incoming\(\)\.trustTier == 'registered'[\s\S]*incoming\(\)\.trustTier == existing\(\)\.trustTier/);
+  assert.match(rulesText, /isValidCompany[\s\S]*'signatoryName'[\s\S]*'activities'/);
+  assert.match(rulesText, /isVerifiedAuth[\s\S]*token\.email != null/);
   assert.match(rulesText, /match \/partnershipDeals\/\{dealId\}[\s\S]*'disputed'/);
   assert.match(rulesText, /match \/jobRuns\/\{runId\}[\s\S]*allow create, update, delete: if false;/);
 });
