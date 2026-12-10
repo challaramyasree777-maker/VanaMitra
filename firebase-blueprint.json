@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Central VanaMitra user identity profile (one account, 3 modes).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phoneE164": { "type": "string", "maxLength": 20 },
+        "preferredLanguage": { "type": "string", "enum": ["kn", "hi", "te", "en", "ta", "mr", "bn", "ml"] },
+        "dialectStyle": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "taluk": { "type": "string", "maxLength": 80 },
+        "village": { "type": "string", "maxLength": 120 },
+        "modes": { "type": "array", "description": "Server-assigned mode array (farmer, landowner, company)" },
+        "activeMode": { "type": "string", "enum": ["farmer", "landowner", "company"] },
+        "lastMode": { "type": "string", "enum": ["farmer", "landowner", "company"] },
+        "startIntent": { "type": "string", "enum": ["farm_own_land", "want_land", "own_land_not_farming", "company"] },
+        "isAdmin": { "type": "boolean" },
+        "isOwner": { "type": "boolean" },
+        "firstRunChecklistDone": { "type": "array" },
+        "consentAcceptedAt": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "suspended", "deletion_requested"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "preferredLanguage", "modes", "activeMode", "status"]
+    },
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Role-specific profile for landed and landless farmers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "experienceYears": { "type": "number" },
+        "preferredCrops": { "type": "array" },
+        "equipment": { "type": "array" },
+        "labourTeamSize": { "type": "number" },
+        "workingCapitalRange": { "type": "string", "maxLength": 60 },
+        "preferredRadiusKm": { "type": "number" },
+        "preferredArrangement": { "type": "string", "maxLength": 60 },
+        "availableAsCaretaker": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId"]
+    },
+    "LandownerProfile": {
+      "title": "LandownerProfile",
+      "description": "Profile for landowners who do not cultivate themselves.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "residenceCity": { "type": "string", "maxLength": 100 },
+        "defaultVisibility": { "type": "string", "enum": ["private", "confidential", "public"] },
+        "intents": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "defaultVisibility"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Agro-enterprise organisation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "legalName": { "type": "string", "maxLength": 160 },
+        "tradeName": { "type": "string", "maxLength": 160 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "gstin": { "type": "string", "maxLength": 20 },
+        "cinOrLlpin": { "type": "string", "maxLength": 30 },
+        "udyamNumber": { "type": "string", "maxLength": 30 },
+        "pan": { "type": "string", "maxLength": 15 },
+        "businessEmail": { "type": "string", "maxLength": 120 },
+        "domainEmailVerified": { "type": "boolean" },
+        "trustTier": { "type": "string", "enum": ["registered", "system_checked", "independently_verified"] },
+        "verificationStatus": { "type": "string", "enum": ["not_submitted", "submitted", "system_checked", "under_review", "verified", "rejected", "requires_info", "expired"] },
+        "registryDisclaimer": { "type": "string", "maxLength": 400 },
+        "ownerUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "legalName", "entityType", "verificationStatus", "ownerUserId"]
+    },
+    "CompanyMember": {
+      "title": "CompanyMember",
+      "description": "Membership link between a user and a company.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyRole": { "type": "string", "enum": ["company_admin", "land_procurement_manager", "farmer_relationship_manager", "procurement_officer", "finance_officer", "field_coordinator"] },
+        "status": { "type": "string", "enum": ["active", "invited", "revoked"] }
+      },
+      "required": ["companyId", "userId", "companyRole", "status"]
+    },
+    "LandParcel": {
+      "title": "LandParcel",
+      "description": "Public-safe projection of an agricultural parcel (approximate location only, no PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "operatorUid": { "type": "string", "maxLength": 128 },
+        "usage": { "type": "string", "enum": ["self_cultivated", "leased_out", "partly_leased", "idle"] },
+        "leasedAreaAcres": { "type": "number" },
+        "leasedFromMaskedLabel": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 120 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "taluk": { "type": "string", "maxLength": 80 },
+        "village": { "type": "string", "maxLength": 120 },
+        "areaAcres": { "type": "number" },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "geohash": { "type": "string", "maxLength": 20 },
+        "soilType": { "type": "string", "maxLength": 80 },
+        "waterSource": { "type": "string", "maxLength": 80 },
+        "irrigationType": { "type": "string", "maxLength": 80 },
+        "visibility": { "type": "string", "enum": ["private", "confidential", "public"] },
+        "currentCrop": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "areaAcres", "visibility"]
+    },
+    "ParcelPrivateDetail": {
+      "title": "ParcelPrivateDetail",
+      "description": "Exact GPS, boundary GeoJSON, survey number and private owner notes.",
+      "type": "object",
+      "properties": {
+        "parcelId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "surveyNumber": { "type": "string", "maxLength": 80 },
+        "exactLat": { "type": "number" },
+        "exactLng": { "type": "number" },
+        "boundaryGeoJson": { "type": "string", "maxLength": 20000 }
+      },
+      "required": ["parcelId", "ownerId"]
+    },
+    "SoilAnalysis": {
+      "title": "SoilAnalysis",
+      "description": "Parcel soil intelligence analysis with explicit source labeling.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parcelId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "soilClass": { "type": "string", "maxLength": 80 },
+        "confidence": { "type": "number" },
+        "sourceType": { "type": "string", "enum": ["ai_visual", "regional_dataset", "lab_shc", "user_entered"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "parcelId", "ownerId", "soilClass", "sourceType"]
+    },
+    "LandBid": {
+      "title": "LandBid",
+      "description": "Confidential silent bid from a company or land-seeker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "opportunityId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parcelId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parcelOwnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bidderUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bidderCompanyId": { "type": "string", "maxLength": 128 },
+        "amountPerAcreInr": { "type": "number" },
+        "totalValueInr": { "type": "number" },
+        "durationMonths": { "type": "number" },
+        "arrangementType": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["submitted", "viewed", "shortlisted", "countered", "rejected", "expired", "accepted_in_principle"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "parcelId", "parcelOwnerId", "bidderUserId", "status"]
+    },
+    "PartnershipDeal": {
+      "title": "PartnershipDeal",
+      "description": "Land partnership deal state machine record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parcelId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["submitted", "viewed", "shortlisted", "countered", "rejected", "expired", "accepted_in_principle", "agreement_draft", "under_review", "signed_offline_confirmed", "active", "completed", "disputed"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "parcelId", "ownerId", "partnerUserId", "status"]
+    },
+    "ProduceListing": {
+      "title": "ProduceListing",
+      "description": "Farmer produce marketplace listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "crop": { "type": "string", "maxLength": 80 },
+        "quantityQuintals": { "type": "number" },
+        "askPriceInrPerQuintal": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "reserved", "sold", "withdrawn"] }
+      },
+      "required": ["id", "sellerId", "crop", "quantityQuintals", "status"]
+    },
+    "TrustSignal": {
+      "title": "TrustSignal",
+      "description": "Server-computed functional reliability signal (never client-editable).",
+      "type": "object",
+      "properties": {
+        "entityId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedDeals": { "type": "number" },
+        "paymentTimeliness": { "type": "string", "enum": ["green", "yellow", "red", "insufficient_history"] }
+      },
+      "required": ["entityId", "completedDeals", "paymentTimeliness"]
+    },
+    "CropKnowledge": {
+      "title": "CropKnowledge",
+      "description": "Agronomy crop reference entry with verification flag.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "trustTier": { "type": "string", "enum": ["ai_draft", "auto_checked", "needs_review", "expert_verified"] },
+        "verificationStatus": { "type": "string", "enum": ["ai_draft", "auto_checked", "needs_review", "expert_verified", "verified", "ai_draft: needs expert verification"] }
+      },
+      "required": ["id", "nameEn", "verificationStatus"]
+    },
+    "GuardianDecision": {
+      "title": "GuardianDecision",
+      "description": "Append-only automated governance decision log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "decision": { "type": "string", "maxLength": 40 },
+        "ruleId": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "modelId": { "type": "string", "maxLength": 80 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetType", "targetId", "decision", "ruleId", "reason", "modelId", "timestamp"]
+    },
+    "OwnerInboxMessage": {
+      "title": "OwnerInboxMessage",
+      "description": "Direct Contact VanaMitra support/governance message to System Owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderRole": { "type": "string", "enum": ["farmer", "landowner", "company"] },
+        "message": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "replied", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderUid", "message", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "User accounts (owner or admin read/write)." },
+    "/farmerProfiles/{userId}": { "schema": { "$ref": "#/entities/FarmerProfile" }, "description": "Farmer role profiles." },
+    "/landownerProfiles/{userId}": { "schema": { "$ref": "#/entities/LandownerProfile" }, "description": "Landowner role profiles." },
+    "/companies/{companyId}": { "schema": { "$ref": "#/entities/Company" }, "description": "Agro-company records." },
+    "/companyMembers/{memberId}": { "schema": { "$ref": "#/entities/CompanyMember" }, "description": "Company team memberships." },
+    "/verificationRequests/{reqId}": { "schema": { "$ref": "#/entities/Company" }, "description": "KYB verification queue items." },
+    "/landParcels/{parcelId}": { "schema": { "$ref": "#/entities/LandParcel" }, "description": "Public-safe parcel projections." },
+    "/parcelPrivateDetails/{parcelId}": { "schema": { "$ref": "#/entities/ParcelPrivateDetail" }, "description": "Private exact GPS & survey details." },
+    "/landDocuments/{docId}": { "schema": { "$ref": "#/entities/ParcelPrivateDetail" }, "description": "Private parcel documents metadata." },
+    "/soilAnalyses/{analysisId}": { "schema": { "$ref": "#/entities/SoilAnalysis" }, "description": "Soil analysis history." },
+    "/landAudits/{auditId}": { "schema": { "$ref": "#/entities/SoilAnalysis" }, "description": "Remote land audit report cards." },
+    "/satelliteObservations/{obsId}": { "schema": { "$ref": "#/entities/SoilAnalysis" }, "description": "Phase 3 Sentinel-2 NDVI observations." },
+    "/cropPlans/{planId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Farmer crop plans." },
+    "/cropCalendars/{calId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "12-stage crop calendars." },
+    "/farmActivities/{actId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Farm diary entries." },
+    "/farmExpenses/{expId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Farm expense logs." },
+    "/farmRevenue/{revId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Farm revenue logs." },
+    "/cropHealthReports/{repId}": { "schema": { "$ref": "#/entities/SoilAnalysis" }, "description": "Disease and pest photo checks." },
+    "/weatherSnapshots/{snapId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Cached Open-Meteo / NASA POWER weather." },
+    "/marketPriceSnapshots/{snapId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Cached Agmarknet mandi price snapshots." },
+    "/procurementRates/{rateId}": { "schema": { "$ref": "#/entities/ProduceListing" }, "description": "Company-published procurement rates." },
+    "/produceListings/{listingId}": { "schema": { "$ref": "#/entities/ProduceListing" }, "description": "Produce marketplace listings." },
+    "/procurementRequests/{reqId}": { "schema": { "$ref": "#/entities/ProduceListing" }, "description": "Company procurement requests." },
+    "/buyerOffers/{offerId}": { "schema": { "$ref": "#/entities/ProduceListing" }, "description": "Offers on produce listings." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/ProduceListing" }, "description": "Produce orders state machine." },
+    "/landOpportunities/{oppId}": { "schema": { "$ref": "#/entities/LandParcel" }, "description": "Published land partnership opportunities." },
+    "/landInterests/{interestId}": { "schema": { "$ref": "#/entities/LandBid" }, "description": "Land-seeker interest cards." },
+    "/landWanted/{wantedId}": { "schema": { "$ref": "#/entities/LandParcel" }, "description": "Land wanted posts." },
+    "/landBids/{bidId}": { "schema": { "$ref": "#/entities/LandBid" }, "description": "Confidential silent bids." },
+    "/landBids/{bidId}/versions/{versionId}": { "schema": { "$ref": "#/entities/LandBid" }, "description": "Immutable bid version history." },
+    "/partnershipDeals/{dealId}": { "schema": { "$ref": "#/entities/PartnershipDeal" }, "description": "Land partnership deals." },
+    "/agreementDocuments/{agrId}": { "schema": { "$ref": "#/entities/PartnershipDeal" }, "description": "Versioned draft and signed agreements." },
+    "/dealEvents/{eventId}": { "schema": { "$ref": "#/entities/PartnershipDeal" }, "description": "Append-only deal audit trail." },
+    "/conversations/{convId}": { "schema": { "$ref": "#/entities/PartnershipDeal" }, "description": "Two-party translated conversation threads." },
+    "/conversations/{convId}/messages/{msgId}": { "schema": { "$ref": "#/entities/PartnershipDeal" }, "description": "Original + AI-translated messages." },
+    "/notifications/{notifId}": { "schema": { "$ref": "#/entities/User" }, "description": "User-scoped notifications." },
+    "/expertTickets/{ticketId}": { "schema": { "$ref": "#/entities/User" }, "description": "Agronomy escalation tickets." },
+    "/expertResponses/{respId}": { "schema": { "$ref": "#/entities/User" }, "description": "Expert ticket responses." },
+    "/caretakers/{caretakerId}": { "schema": { "$ref": "#/entities/FarmerProfile" }, "description": "Landless farmers available as caretakers." },
+    "/landPools/{poolId}": { "schema": { "$ref": "#/entities/LandParcel" }, "description": "Virtual land pooling groups." },
+    "/fpoGroups/{fpoId}": { "schema": { "$ref": "#/entities/Company" }, "description": "Phase 3 FPO collectives." },
+    "/fpoMemberships/{memId}": { "schema": { "$ref": "#/entities/CompanyMember" }, "description": "FPO member links." },
+    "/knowledgeDocuments/{docId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "RAG agronomy source documents." },
+    "/cropKnowledge/{cropId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Seeded & verified crop database." },
+    "/agriculturalTerminology/{termId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Multilingual glossary & dialect terms." },
+    "/governmentSchemes/{schemeId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Curated schemes with verification dates." },
+    "/trustSignals/{entityId}": { "schema": { "$ref": "#/entities/TrustSignal" }, "description": "Server-computed functional trust signals." },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/User" }, "description": "Abuse / incorrect data / dispute reports." },
+    "/adminAuditLogs/{logId}": { "schema": { "$ref": "#/entities/User" }, "description": "Legacy immutable audit trail (preserved)." },
+    "/guardianDecisions/{decisionId}": { "schema": { "$ref": "#/entities/GuardianDecision" }, "description": "Append-only Guardian automated decision log." },
+    "/ownerInboxMessages/{msgId}": { "schema": { "$ref": "#/entities/OwnerInboxMessage" }, "description": "System Owner inbox messages and replies." },
+    "/jobRuns/{runId}": { "schema": { "$ref": "#/entities/GuardianDecision" }, "description": "Scheduled governance & data-health job run logs." },
+    "/dataSourceStatus/{sourceId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Connector health & last update timestamps." },
+    "/appConfiguration/{configId}": { "schema": { "$ref": "#/entities/CropKnowledge" }, "description": "Platform configuration & MSP tables." }
+  }
+}

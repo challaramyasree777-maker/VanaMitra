@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+.git
+.env
+.env.local
+.env.*.local
+docs/evidence
+data/raw
+*.log
+.DS_Store
+.temp-screenshots
+playwright-report
+test-results

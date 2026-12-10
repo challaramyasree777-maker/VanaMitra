@@ -1,0 +1,57 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isValidImage() {
+      return request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic)');
+    }
+
+    function isValidDocument() {
+      return request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType.matches('(application/pdf|image/(jpeg|png|webp))');
+    }
+
+    // Farmer soil / crop health / parcel images (private to owner or admin)
+    match /users/{userId}/media/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+    }
+
+    // Land ownership / Soil Health Card documents (strictly private to owner or admin)
+    match /users/{userId}/documents/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidDocument();
+    }
+
+    // Company KYB verification documents (uploader/owner or admin)
+    match /companies/{companyId}/kyb/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidDocument();
+    }
+
+    // Signed offline agreement uploads (parties or admin via signed URLs)
+    match /deals/{dealId}/agreements/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidDocument();
+    }
+
+    // Public/confidential parcel photo gallery uploads (owner-bound write, signed-in read)
+    match /parcels/{parcelId}/photos/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+    }
+  }
+}

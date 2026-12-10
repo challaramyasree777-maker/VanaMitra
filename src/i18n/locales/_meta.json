@@ -1,0 +1,50 @@
+{
+  "en": {
+    "enabled": true,
+    "reviewStatus": "source",
+    "dialectDefault": "Simple Indian English",
+    "notes": "Source UI copy in plain Indian agricultural English."
+  },
+  "kn": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Old Mysore Kannada",
+    "notes": "Spoken farmer-register Kannada."
+  },
+  "hi": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Standard Hindi",
+    "notes": "Spoken farmer-register Hindi."
+  },
+  "te": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Telangana Telugu",
+    "notes": "Spoken farmer-register Telugu."
+  },
+  "ta": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Kongu Tamil",
+    "notes": "Full UI and agricultural localization enabled."
+  },
+  "mr": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Western Maharashtra Marathi",
+    "notes": "Full UI and agricultural localization enabled."
+  },
+  "bn": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Standard Bengali",
+    "notes": "Full UI and agricultural localization enabled."
+  },
+  "ml": {
+    "enabled": true,
+    "reviewStatus": "machine",
+    "dialectDefault": "Central Travancore Malayalam",
+    "notes": "Full UI and agricultural localization enabled."
+  }
+}

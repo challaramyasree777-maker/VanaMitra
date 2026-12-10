@@ -1,0 +1,745 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAuth() {
+      return isSignedIn() && (
+        request.auth.token.phone_number != null ||
+        request.auth.token.email_verified == true ||
+        request.auth.token.email != null
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.owner == true ||
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && (request.auth.token.email == 'challaramyasree777@gmail.com' || request.auth.token.email == 'challadevendra111968@gmail.com'))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['kn', 'hi', 'te', 'en', 'ta', 'mr', 'bn', 'ml'];
+    }
+
+    function isValidMode(m) {
+      return m in ['farmer', 'landowner', 'company'];
+    }
+
+    function isValidStartIntent(intent) {
+      return intent in ['farm_own_land', 'want_land', 'own_land_not_farming', 'company'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'preferredLanguage', 'modes', 'activeMode', 'status'])
+        && data.keys().hasOnly(['uid', 'name', 'phoneE164', 'email', 'preferredLanguage', 'dialectStyle', 'state', 'district', 'taluk', 'village', 'modes', 'activeMode', 'lastMode', 'startIntent', 'isAdmin', 'isOwner', 'moderationRestriction', 'firstRunChecklistDone', 'consentAcceptedAt', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('phoneE164' in data) || (data.phoneE164 is string && data.phoneE164.size() <= 20))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && isValidLanguage(data.preferredLanguage)
+        && (!('dialectStyle' in data) || (data.dialectStyle is string && data.dialectStyle.size() <= 80))
+        && (!('state' in data) || (data.state is string && data.state.size() <= 80))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('taluk' in data) || (data.taluk is string && data.taluk.size() <= 80))
+        && (!('village' in data) || (data.village is string && data.village.size() <= 120))
+        && data.modes is list && data.modes.size() >= 1 && data.modes.size() <= 3
+        && isValidMode(data.activeMode)
+        && data.activeMode in data.modes
+        && (!('lastMode' in data) || (isValidMode(data.lastMode) && data.lastMode in data.modes))
+        && (!('startIntent' in data) || isValidStartIntent(data.startIntent))
+        && (!('isAdmin' in data) || data.isAdmin is bool)
+        && (!('isOwner' in data) || data.isOwner is bool)
+        && (!('firstRunChecklistDone' in data) || data.firstRunChecklistDone is list)
+        && data.status in ['active', 'suspended', 'deletion_requested'];
+    }
+
+    function isValidLandParcel(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'areaAcres', 'visibility'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'ownerId', 'operatorUid', 'usage', 'leasedAreaAcres', 'leasedFromMaskedLabel', 'name', 'state', 'district', 'taluk', 'village', 'areaAcres', 'approxLat', 'approxLng', 'geohash', 'soilType', 'waterSource', 'irrigationType', 'ownershipStatus', 'visibility', 'currentCrop', 'roadAccess', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && (!('ownerUid' in data) || isValidId(data.ownerUid))
+        && (!('operatorUid' in data) || data.operatorUid == null || isValidId(data.operatorUid))
+        && (!('usage' in data) || data.usage in ['self_cultivated', 'leased_out', 'partly_leased', 'idle'])
+        && (!('leasedAreaAcres' in data) || (data.leasedAreaAcres is number && data.leasedAreaAcres >= 0 && data.leasedAreaAcres <= 50000))
+        && (!('leasedFromMaskedLabel' in data) || (data.leasedFromMaskedLabel is string && data.leasedFromMaskedLabel.size() <= 120))
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.areaAcres is number && data.areaAcres > 0 && data.areaAcres <= 50000
+        && data.visibility in ['private', 'confidential', 'public']
+        && (!('state' in data) || (data.state is string && data.state.size() <= 80))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('taluk' in data) || (data.taluk is string && data.taluk.size() <= 80))
+        && (!('village' in data) || (data.village is string && data.village.size() <= 120))
+        && (!('soilType' in data) || (data.soilType is string && data.soilType.size() <= 80))
+        && (!('waterSource' in data) || (data.waterSource is string && data.waterSource.size() <= 80))
+        && (!('irrigationType' in data) || (data.irrigationType is string && data.irrigationType.size() <= 80))
+        && (!('currentCrop' in data) || (data.currentCrop is string && data.currentCrop.size() <= 80));
+    }
+
+    function isValidPrivateParcel(data) {
+      return data.keys().hasAll(['parcelId', 'ownerId'])
+        && data.keys().hasOnly(['parcelId', 'ownerId', 'surveyNumber', 'exactLat', 'exactLng', 'boundaryGeoJson', 'updatedAt'])
+        && isValidId(data.parcelId)
+        && isValidId(data.ownerId)
+        && (!('surveyNumber' in data) || (data.surveyNumber is string && data.surveyNumber.size() <= 80))
+        && (!('boundaryGeoJson' in data) || (data.boundaryGeoJson is string && data.boundaryGeoJson.size() <= 20000));
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['id', 'legalName', 'entityType', 'verificationStatus', 'ownerUserId'])
+        && data.keys().hasOnly(['id', 'legalName', 'tradeName', 'entityType', 'gstin', 'cinOrLlpin', 'udyamNumber', 'pan', 'businessEmail', 'domainEmailVerified', 'trustTier', 'verificationStatus', 'checks', 'registryDisclaimer', 'kybProviderMode', 'reportCount', 'ownerUserId', 'registeredAddress', 'operatingRegions', 'cropsOfInterest', 'website', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerUserId)
+        && data.legalName is string && data.legalName.size() >= 2 && data.legalName.size() <= 160
+        && data.entityType is string && data.entityType.size() <= 60
+        && (!('trustTier' in data) || data.trustTier in ['registered', 'system_checked', 'independently_verified'])
+        && data.verificationStatus in ['not_submitted', 'submitted', 'system_checked', 'under_review', 'verified', 'rejected', 'requires_info', 'expired'];
+    }
+
+    function isValidLandBid(data) {
+      return data.keys().hasAll(['id', 'parcelId', 'parcelOwnerId', 'bidderUserId', 'status'])
+        && data.keys().hasOnly(['id', 'opportunityId', 'parcelId', 'parcelOwnerId', 'bidderUserId', 'bidderCompanyId', 'bidderTrustTier', 'verificationDisclaimer', 'ownerRiskAccepted', 'ownerRiskAcceptedAt', 'amountPerAcreInr', 'totalValueInr', 'durationMonths', 'arrangementType', 'intendedUse', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.parcelId)
+        && isValidId(data.parcelOwnerId)
+        && isValidId(data.bidderUserId)
+        && data.status in ['submitted', 'viewed', 'shortlisted', 'countered', 'rejected', 'expired', 'accepted_in_principle']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000));
+    }
+
+    function isValidProduceListing(data) {
+      return data.keys().hasAll(['id', 'sellerId', 'crop', 'quantityQuintals', 'status'])
+        && data.keys().hasOnly(['id', 'sellerId', 'crop', 'variety', 'quantityQuintals', 'grade', 'askPriceInrPerQuintal', 'district', 'state', 'status', 'moderationStatus', 'maskedDescription', 'reportCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.sellerId)
+        && data.crop is string && data.crop.size() >= 1 && data.crop.size() <= 80
+        && data.quantityQuintals is number && data.quantityQuintals > 0
+        && data.status in ['active', 'reserved', 'sold', 'withdrawn', 'suspended_by_reports']
+        && (!('moderationStatus' in data) || data.moderationStatus in ['visible', 'masked_pii', 'auto_hidden', 'suspended']);
+    }
+
+    // --- Collection Rules ---
+
+    // Admins registry (server/admin only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Users (owner read/edit safe profile fields; modes, isAdmin, isOwner & status immutable to client)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerifiedAuth() && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().modes.size() == 1
+        && incoming().modes[0] in ['farmer', 'landowner', 'company']
+        && (!('isAdmin' in incoming()) || incoming().isAdmin == false)
+        && (!('isOwner' in incoming()) || incoming().isOwner == false)
+        && incoming().status == 'active';
+      allow update: if isValidId(userId) && isVerifiedAuth() && isValidUser(incoming()) && (
+        isAdmin() || (
+          isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().modes == existing().modes
+          && (!('isAdmin' in incoming()) || incoming().isAdmin == existing().isAdmin)
+          && (!('isOwner' in incoming()) || incoming().isOwner == existing().isOwner)
+          && incoming().status == existing().status
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'preferredLanguage', 'dialectStyle', 'state', 'district', 'taluk', 'village', 'activeMode', 'lastMode', 'firstRunChecklistDone', 'consentAcceptedAt', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Farmer & Landowner role profiles
+    match /farmerProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isVerifiedAuth() && (isOwner(userId) || isAdmin())
+        && incoming().userId == userId;
+      allow delete: if isAdmin();
+    }
+
+    match /landownerProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isVerifiedAuth() && (isOwner(userId) || isAdmin())
+        && incoming().userId == userId;
+      allow delete: if isAdmin();
+    }
+
+    // Companies (owner cannot self-promote trustTier or verificationStatus)
+    match /companies/{companyId} {
+      allow get: if isValidId(companyId) && isSignedIn() && (existing().trustTier in ['system_checked', 'independently_verified'] || existing().verificationStatus == 'verified' || existing().ownerUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.trustTier in ['system_checked', 'independently_verified'] || resource.data.verificationStatus == 'verified' || resource.data.ownerUserId == request.auth.uid || isAdmin());
+      allow create: if isValidId(companyId) && isVerifiedAuth() && isValidCompany(incoming())
+        && incoming().ownerUserId == request.auth.uid
+        && (!('trustTier' in incoming()) || incoming().trustTier == 'registered')
+        && incoming().verificationStatus in ['not_submitted', 'submitted'];
+      allow update: if isValidId(companyId) && isVerifiedAuth() && isValidCompany(incoming()) && (
+        isAdmin() || (
+          existing().ownerUserId == request.auth.uid
+          && incoming().ownerUserId == existing().ownerUserId
+          && (!('trustTier' in incoming()) || incoming().trustTier == existing().trustTier)
+          && incoming().verificationStatus == existing().verificationStatus
+          && incoming().domainEmailVerified == existing().domainEmailVerified
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /companyMembers/{memberId} {
+      allow get: if isValidId(memberId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /verificationRequests/{reqId} {
+      allow get: if isValidId(reqId) && isSignedIn() && (existing().ownerUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUserId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reqId) && isVerifiedAuth() && incoming().ownerUserId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Public-safe parcel projection (owner OR operatorUid OR public)
+    match /landParcels/{parcelId} {
+      allow get: if isValidId(parcelId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().operatorUid == request.auth.uid ||
+        existing().visibility == 'public' ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.operatorUid == request.auth.uid ||
+        resource.data.visibility == 'public' ||
+        isAdmin()
+      );
+      allow create: if isValidId(parcelId) && isVerifiedAuth() && isValidLandParcel(incoming())
+        && incoming().ownerId == request.auth.uid;
+      allow update: if isValidId(parcelId) && isVerifiedAuth() && isValidLandParcel(incoming()) && (
+        isAdmin() || (
+          existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+        )
+      );
+      allow delete: if isValidId(parcelId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Strictly private parcel GPS, survey number, boundary GeoJSON
+    match /parcelPrivateDetails/{parcelId} {
+      allow get: if isValidId(parcelId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(parcelId) && isVerifiedAuth() && isValidPrivateParcel(incoming())
+        && incoming().ownerId == request.auth.uid;
+      allow update: if isValidId(parcelId) && isVerifiedAuth() && isValidPrivateParcel(incoming()) && (
+        isAdmin() || (existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId)
+      );
+      allow delete: if isValidId(parcelId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Owner-only private land documents, soil analyses, health reports, activities, expenses, revenue
+    match /landDocuments/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(docId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /soilAnalyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(analysisId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(analysisId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /landAudits/{auditId} {
+      allow get: if isValidId(auditId) && isSignedIn() && (existing().ownerId == request.auth.uid || existing().sharedPublicly == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(auditId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(auditId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /satelliteObservations/{obsId} {
+      allow get: if isValidId(obsId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /cropPlans/{planId} {
+      allow get: if isValidId(planId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(planId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(planId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /cropCalendars/{calId} {
+      allow get: if isValidId(calId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(calId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(calId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /farmActivities/{actId} {
+      allow get: if isValidId(actId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(actId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(actId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /farmExpenses/{expId} {
+      allow get: if isValidId(expId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(expId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(expId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /farmRevenue/{revId} {
+      allow get: if isValidId(revId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(revId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(revId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /cropHealthReports/{repId} {
+      allow get: if isValidId(repId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(repId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(repId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Silent Bidding (strictly confidential: only bidder, parcel owner, or admin)
+    match /landBids/{bidId} {
+      allow get: if isValidId(bidId) && isSignedIn() && (
+        existing().bidderUserId == request.auth.uid ||
+        existing().parcelOwnerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.bidderUserId == request.auth.uid ||
+        resource.data.parcelOwnerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(bidId) && isVerifiedAuth() && isValidLandBid(incoming())
+        && incoming().bidderUserId == request.auth.uid
+        && incoming().status == 'submitted';
+      allow update: if isValidId(bidId) && isVerifiedAuth() && isValidLandBid(incoming()) && (
+        isAdmin() || (
+          existing().parcelOwnerId == request.auth.uid
+          && incoming().bidderUserId == existing().bidderUserId
+          && incoming().parcelOwnerId == existing().parcelOwnerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerRiskAccepted', 'ownerRiskAcceptedAt', 'updatedAt'])
+          && !(existing().status in ['rejected', 'expired', 'accepted_in_principle'])
+        )
+      );
+      allow delete: if false;
+
+      match /versions/{versionId} {
+        allow get: if isValidId(bidId) && isValidId(versionId) && isSignedIn() && (
+          get(/databases/$(database)/documents/landBids/$(bidId)).data.bidderUserId == request.auth.uid ||
+          get(/databases/$(database)/documents/landBids/$(bidId)).data.parcelOwnerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(bidId) && isSignedIn() && (
+          get(/databases/$(database)/documents/landBids/$(bidId)).data.bidderUserId == request.auth.uid ||
+          get(/databases/$(database)/documents/landBids/$(bidId)).data.parcelOwnerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(bidId) && isValidId(versionId) && isVerifiedAuth()
+          && get(/databases/$(database)/documents/landBids/$(bidId)).data.bidderUserId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // Partnership Deals & Agreements (frozen once disputed)
+    match /partnershipDeals/{dealId} {
+      allow get: if isValidId(dealId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(dealId) && isVerifiedAuth() && (
+        incoming().ownerId == request.auth.uid || isAdmin()
+      );
+      allow update: if isValidId(dealId) && isVerifiedAuth() && (
+        isAdmin() || (
+          (existing().ownerId == request.auth.uid || existing().partnerUserId == request.auth.uid)
+          && !(existing().status in ['completed', 'rejected', 'expired', 'disputed'])
+          && (!('frozen' in existing()) || existing().frozen == false)
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /agreementDocuments/{agrId} {
+      allow get: if isValidId(agrId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update: if isValidId(agrId) && isVerifiedAuth() && (
+        incoming().ownerId == request.auth.uid ||
+        incoming().partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if false;
+    }
+
+    // Append-only deal events
+    match /dealEvents/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.partnerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(eventId) && isVerifiedAuth() && (
+        incoming().actorId == request.auth.uid || isAdmin()
+      );
+      allow update, delete: if false;
+    }
+
+    // Opportunities, Interests, Land Wanted, Caretakers, Land Pools
+    match /landOpportunities/{oppId} {
+      allow get: if isValidId(oppId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().visibility == 'public' ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.visibility == 'public' ||
+        isAdmin()
+      );
+      allow create: if isValidId(oppId) && isVerifiedAuth() && incoming().ownerId == request.auth.uid;
+      allow update, delete: if isValidId(oppId) && isVerifiedAuth() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /landInterests/{interestId} {
+      allow get: if isValidId(interestId) && isSignedIn() && (
+        existing().seekerId == request.auth.uid ||
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.seekerId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(interestId) && isVerifiedAuth() && incoming().seekerId == request.auth.uid;
+      allow update: if isValidId(interestId) && isVerifiedAuth() && (
+        existing().seekerId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /landWanted/{wantedId} {
+      allow get: if isValidId(wantedId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status == 'active';
+      allow create: if isValidId(wantedId) && isVerifiedAuth() && incoming().seekerId == request.auth.uid;
+      allow update, delete: if isValidId(wantedId) && isVerifiedAuth() && (existing().seekerId == request.auth.uid || isAdmin());
+    }
+
+    match /caretakers/{caretakerId} {
+      allow get: if isValidId(caretakerId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.available == true;
+      allow create, update: if isValidId(caretakerId) && isVerifiedAuth() && (incoming().userId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /landPools/{poolId} {
+      allow get: if isValidId(poolId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status in ['forming', 'active'];
+      allow create: if isValidId(poolId) && isVerifiedAuth() && incoming().coordinatorId == request.auth.uid;
+      allow update: if isValidId(poolId) && isVerifiedAuth() && (existing().coordinatorId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Produce Marketplace, Procurement, Orders, Payments
+    match /produceListings/{listingId} {
+      allow get: if isValidId(listingId) && isSignedIn();
+      allow list: if isSignedIn() && (resource.data.status == 'active' || resource.data.sellerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(listingId) && isVerifiedAuth() && isValidProduceListing(incoming())
+        && incoming().sellerId == request.auth.uid;
+      allow update: if isValidId(listingId) && isVerifiedAuth() && isValidProduceListing(incoming()) && (
+        isAdmin() || (
+          existing().sellerId == request.auth.uid
+          && (!('moderationStatus' in existing()) || !(existing().moderationStatus in ['auto_hidden', 'suspended']) || incoming().moderationStatus == existing().moderationStatus)
+        )
+      );
+      allow delete: if isValidId(listingId) && (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    match /procurementRequests/{reqId} {
+      allow get: if isValidId(reqId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status == 'open';
+      allow create: if isValidId(reqId) && isVerifiedAuth() && incoming().createdByUserId == request.auth.uid;
+      allow update, delete: if isValidId(reqId) && isVerifiedAuth() && (existing().createdByUserId == request.auth.uid || isAdmin());
+    }
+
+    match /procurementRates/{rateId} {
+      allow get: if isValidId(rateId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.active == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /buyerOffers/{offerId} {
+      allow get: if isValidId(offerId) && isSignedIn() && (
+        existing().buyerId == request.auth.uid ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.sellerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(offerId) && isVerifiedAuth() && incoming().buyerId == request.auth.uid;
+      allow update: if isValidId(offerId) && isVerifiedAuth() && (
+        existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        existing().buyerId == request.auth.uid ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.sellerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(orderId) && isVerifiedAuth() && (
+        incoming().buyerId == request.auth.uid || incoming().sellerId == request.auth.uid || isAdmin()
+      );
+      allow update: if isValidId(orderId) && isVerifiedAuth() && (
+        existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin()
+      );
+      allow delete: if false;
+    }
+
+    // Conversations & Messages (participant-only)
+    match /conversations/{convId} {
+      allow get: if isValidId(convId) && isSignedIn() && (
+        existing().partyAId == request.auth.uid ||
+        existing().partyBId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.partyAId == request.auth.uid ||
+        resource.data.partyBId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(convId) && isVerifiedAuth() && (
+        incoming().partyAId == request.auth.uid || incoming().partyBId == request.auth.uid
+      );
+      allow update: if isValidId(convId) && isVerifiedAuth() && (
+        existing().partyAId == request.auth.uid || existing().partyBId == request.auth.uid || isAdmin()
+      );
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        allow get, list: if isValidId(convId) && isSignedIn() && (
+          get(/databases/$(database)/documents/conversations/$(convId)).data.partyAId == request.auth.uid ||
+          get(/databases/$(database)/documents/conversations/$(convId)).data.partyBId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(convId) && isValidId(msgId) && isVerifiedAuth()
+          && incoming().senderId == request.auth.uid
+          && (
+            get(/databases/$(database)/documents/conversations/$(convId)).data.partyAId == request.auth.uid ||
+            get(/databases/$(database)/documents/conversations/$(convId)).data.partyBId == request.auth.uid
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // Notifications, Expert Tickets, Reports
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin();
+      allow update: if isValidId(notifId) && isSignedIn() && existing().userId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /expertTickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(ticketId) && isVerifiedAuth() && incoming().userId == request.auth.uid;
+      allow update: if isValidId(ticketId) && isVerifiedAuth() && (existing().userId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /expertResponses/{respId} {
+      allow get: if isValidId(respId) && isSignedIn() && (existing().ticketOwnerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ticketOwnerId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId) && isVerifiedAuth() && incoming().reporterId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Phase 3: FPO Groups
+    match /fpoGroups/{fpoId} {
+      allow get: if isValidId(fpoId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status == 'active';
+      allow create: if isValidId(fpoId) && isVerifiedAuth() && incoming().coordinatorId == request.auth.uid;
+      allow update: if isValidId(fpoId) && isVerifiedAuth() && (existing().coordinatorId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /fpoMemberships/{memId} {
+      allow get: if isValidId(memId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(memId) && isVerifiedAuth() && incoming().userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Public-readable curated references & snapshots (admin/server write only)
+    match /weatherSnapshots/{snapId} {
+      allow get: if isValidId(snapId) && ((isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /marketPriceSnapshots/{snapId} {
+      allow get: if isValidId(snapId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /knowledgeDocuments/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /cropKnowledge/{cropId} {
+      allow get: if isValidId(cropId);
+      allow list: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+
+    match /agriculturalTerminology/{termId} {
+      allow get: if isValidId(termId);
+      allow list: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+
+    match /governmentSchemes/{schemeId} {
+      allow get: if isValidId(schemeId);
+      allow list: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+
+    // Server-computed trust signals (client never writes)
+    match /trustSignals/{entityId} {
+      allow get: if isValidId(entityId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.publicVisible == true;
+      allow write: if false;
+    }
+
+    // Admin Audit Logs (append-only, preserved for legacy compatibility)
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId);
+      allow update, delete: if false;
+    }
+
+    // Append-only Guardian automated decision log
+    match /guardianDecisions/{decisionId} {
+      allow get: if isValidId(decisionId) && isSignedIn() && (
+        isAdmin() ||
+        existing().actorId == request.auth.uid
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(decisionId);
+      allow update, delete: if false;
+    }
+
+    // Owner Inbox messages (users create; sender & System Owner read; owner updates/replies)
+    match /ownerInboxMessages/{msgId} {
+      allow get: if isValidId(msgId) && isSignedIn() && (
+        isAdmin() ||
+        existing().senderUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.senderUid == request.auth.uid
+      );
+      allow create: if isValidId(msgId) && isVerifiedAuth() && incoming().senderUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Scheduled Job Runs (server-written only; readable by System Owner)
+    match /jobRuns/{runId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /dataSourceStatus/{sourceId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /appConfiguration/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+  }
+}
