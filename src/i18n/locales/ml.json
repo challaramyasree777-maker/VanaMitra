@@ -748,7 +748,13 @@
     "quickToolsTitle": "കാർഷിക ഉപകരണങ്ങൾ",
     "ledgerTabGrow": "വിള ഉപദേശം",
     "ledgerTabPlan": "ചെലവ്-ലാഭം",
-    "ledgerTabBooks": "കണക്കും മാർക്കറ്റും"
+    "ledgerTabBooks": "കണക്കും മാർക്കറ്റും",
+    "p10ProfitLabel": "P10 (കുറഞ്ഞ വില / ഏക്കർ)",
+    "p50ProfitLabel": "P50 (പ്രതീക്ഷിതം / ഏക്കർ)",
+    "p90ProfitLabel": "P90 (മികച്ച വില / ഏക്കർ)",
+    "riskBandLabel": "അപകട സാധ്യത",
+    "mandiUnitQtl": "₹ / ക്വിന്റൽ",
+    "mandiUnitKg": "₹ / കിലോ"
   },
   "seeker": {
     "headerTitle": "ഭൂമിയും കൃഷി പങ്കാളിത്തവും കണ്ടെത്തുക",
@@ -1610,5 +1616,14 @@
     "asOf": "{{date}} വരെ",
     "spokenSamplePrefix": "ഇത് സാമ്പിൾ ഡാറ്റയാണ്, ഇന്നത്തെ ലൈവ് വിലയല്ല.",
     "spokenCachedPrefix": "അവസാനം ശേഖരിച്ച വിവരം കാണിക്കുന്നു."
+  },
+  "sources": {
+    "openBtn": "ഡാറ്റയും ഉറവിടങ്ങളും",
+    "title": "ഡാറ്റ ഉറവിടങ്ങൾ, ലൈസൻസുകൾ & മോഡൽ നില",
+    "subtitle": "വനമിത്രയിലെ ഓരോ സംഖ്യയ്ക്കും LIVE, CACHED, SAMPLE അല്ലെങ്കിൽ AI ESTIMATE ബാഡ്ജ് ഉണ്ട്.",
+    "liveApisTitle": "ലൈവ് കാർഷിക & ഉപഗ്രഹ കണക്ടറുകൾ",
+    "kaggleDatasetsTitle": "കാഗിൾ റഫറൻസ് ഡാറ്റാസെറ്റുകൾ (data/manifest.json)",
+    "mlStatusTitle": "വിള രോഗ ML പൈപ്പ്‌ലൈൻ",
+    "mlNotTrained": "പ്രാദേശിക മോഡൽ: NOT_TRAINED (PyTorch/GPU ആവശ്യമാണ്). നിലവിലെ ഇല പരിശോധന Gemini Vision (AI ESTIMATE) & KVK ഹെൽപ്പ്‌ലൈൻ ഉപയോഗിക്കുന്നു."
   }
 }

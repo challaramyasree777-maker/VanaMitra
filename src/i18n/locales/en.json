@@ -748,7 +748,13 @@
     "quickToolsTitle": "Farming Tools",
     "ledgerTabGrow": "Grow",
     "ledgerTabPlan": "Plan",
-    "ledgerTabBooks": "Books & Market"
+    "ledgerTabBooks": "Books & Market",
+    "p10ProfitLabel": "P10 (Downside / acre)",
+    "p50ProfitLabel": "P50 (Expected / acre)",
+    "p90ProfitLabel": "P90 (Optimistic / acre)",
+    "riskBandLabel": "Risk level",
+    "mandiUnitQtl": "₹ / Quintal",
+    "mandiUnitKg": "₹ / kg"
   },
   "seeker": {
     "headerTitle": "Find Land & Farm Partnerships",
@@ -1610,5 +1616,14 @@
     "asOf": "as of {{date}}",
     "spokenSamplePrefix": "This is sample data, not today’s live value.",
     "spokenCachedPrefix": "Showing last cached reading."
+  },
+  "sources": {
+    "openBtn": "Data & Sources",
+    "title": "Data Sources, Licenses & Model Honesty",
+    "subtitle": "Every number in VanaMitra carries a LIVE, CACHED, SAMPLE, or AI ESTIMATE badge.",
+    "liveApisTitle": "Live Agricultural & Satellite Connectors",
+    "kaggleDatasetsTitle": "Kaggle Reference Datasets (data/manifest.json)",
+    "mlStatusTitle": "Crop Disease ML Pipeline",
+    "mlNotTrained": "Local custom classifier: NOT_TRAINED (requires PyTorch/GPU). Production leaf inspection uses Gemini Vision (AI ESTIMATE) with KVK helpline escalation."
   }
 }

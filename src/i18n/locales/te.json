@@ -748,7 +748,13 @@
     "quickToolsTitle": "వ్యవసాయ సాధనాలు",
     "ledgerTabGrow": "పంట సలహా",
     "ledgerTabPlan": "ఖర్చు-లాభం",
-    "ledgerTabBooks": "ఖాతా & మార్కెట్"
+    "ledgerTabBooks": "ఖాతా & మార్కెట్",
+    "p10ProfitLabel": "P10 (తక్కువ ధర / ఎకరం)",
+    "p50ProfitLabel": "P50 (ఆశించిన / ఎకరం)",
+    "p90ProfitLabel": "P90 (మంచి ధర / ఎకరం)",
+    "riskBandLabel": "రిస్క్ స్థాయి",
+    "mandiUnitQtl": "₹ / క్వింటాల్",
+    "mandiUnitKg": "₹ / కిలో"
   },
   "seeker": {
     "headerTitle": "భూమి వెతకండి & సాగు భాగస్వామ్యం",
@@ -1610,5 +1616,14 @@
     "asOf": "{{date}} నాటికి",
     "spokenSamplePrefix": "ఇది నమూనా డేటా, ఈరోజు లైవ్ ధర కాదు.",
     "spokenCachedPrefix": "చివరిగా నిల్వ చేసిన విలువ చూపిస్తోంది."
+  },
+  "sources": {
+    "openBtn": "డేటా & వనరులు",
+    "title": "డేటా వనరులు, లైసెన్సులు & మోడల్ స్థితి",
+    "subtitle": "వనమిత్రలోని ప్రతి సంఖ్యకు LIVE, CACHED, SAMPLE లేదా AI ESTIMATE బ్యాడ్జ్ ఉంటుంది.",
+    "liveApisTitle": "లైవ్ వ్యవసాయ & ఉపగ్రహ కనెక్టర్లు",
+    "kaggleDatasetsTitle": "కాగిల్ రిఫరెన్స్ డేటాసెట్‌లు (data/manifest.json)",
+    "mlStatusTitle": "పంట తెగులు ML పైప్‌లైన్",
+    "mlNotTrained": "స్థానిక కస్టమ్ మోడల్: NOT_TRAINED (PyTorch/GPU అవసరం). ప్రస్తుత ఆకు తనిఖీ Gemini Vision (AI ESTIMATE) మరియు KVK హెల్ప్‌లైన్ ఉపయోగిస్తుంది."
   }
 }

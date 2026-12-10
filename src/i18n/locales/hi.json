@@ -748,7 +748,13 @@
     "quickToolsTitle": "खेती के औज़ार",
     "ledgerTabGrow": "फसल सलाह",
     "ledgerTabPlan": "लागत-लाभ",
-    "ledgerTabBooks": "खाता और मंडी"
+    "ledgerTabBooks": "खाता और मंडी",
+    "p10ProfitLabel": "P10 (कम भाव / एकड़)",
+    "p50ProfitLabel": "P50 (अपेक्षित / एकड़)",
+    "p90ProfitLabel": "P90 (अच्छा भाव / एकड़)",
+    "riskBandLabel": "जोखिम स्तर",
+    "mandiUnitQtl": "₹ / क्विंटल",
+    "mandiUnitKg": "₹ / किग्रा"
   },
   "seeker": {
     "headerTitle": "ज़मीन खोजें और खेती साझेदारी",
@@ -1610,5 +1616,14 @@
     "asOf": "{{date}} तक",
     "spokenSamplePrefix": "यह नमूना डेटा है, आज का लाइव भाव नहीं।",
     "spokenCachedPrefix": "पिछला संग्रहीत मान दिखाया जा रहा है।"
+  },
+  "sources": {
+    "openBtn": "डेटा और स्रोत",
+    "title": "डेटा स्रोत, लाइसेंस और मॉडल स्थिति",
+    "subtitle": "वनमित्र में हर संख्या पर LIVE, CACHED, SAMPLE या AI ESTIMATE बैज होता है।",
+    "liveApisTitle": "लाइव कृषि और सैटेलाइट कनेक्टर",
+    "kaggleDatasetsTitle": "कैगल संदर्भ डेटासेट (data/manifest.json)",
+    "mlStatusTitle": "फसल रोग ML पाइपलाइन",
+    "mlNotTrained": "स्थानीय कस्टम मॉडल: NOT_TRAINED (PyTorch/GPU आवश्यक)। वर्तमान पत्ती जांच Gemini Vision (AI ESTIMATE) और KVK हेल्पलाइन का उपयोग करती है।"
   }
 }

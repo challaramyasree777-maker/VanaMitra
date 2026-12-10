@@ -748,7 +748,13 @@
     "quickToolsTitle": "शेती साधने",
     "ledgerTabGrow": "पीक सल्ला",
     "ledgerTabPlan": "खर्च-नफा",
-    "ledgerTabBooks": "खाते व बाजार"
+    "ledgerTabBooks": "खाते व बाजार",
+    "p10ProfitLabel": "P10 (कमी दर / एकर)",
+    "p50ProfitLabel": "P50 (अपेक्षित / एकर)",
+    "p90ProfitLabel": "P90 (उत्तम दर / एकर)",
+    "riskBandLabel": "जोखीम पातळी",
+    "mandiUnitQtl": "₹ / क्विंटल",
+    "mandiUnitKg": "₹ / किलो"
   },
   "seeker": {
     "headerTitle": "जमीन आणि शेती भागीदारी शोधा",
@@ -1610,5 +1616,14 @@
     "asOf": "{{date}} पर्यंत",
     "spokenSamplePrefix": "हा नमुना डेटा आहे, आजचा लाइव्ह भाव नाही.",
     "spokenCachedPrefix": "शेवटचे साठवलेले मूल्य दाखवत आहे."
+  },
+  "sources": {
+    "openBtn": "डेटा आणि स्रोत",
+    "title": "डेटा स्रोत, परवाने आणि मॉडेल स्थिती",
+    "subtitle": "वनमित्रमधील प्रत्येक आकड्यावर LIVE, CACHED, SAMPLE किंवा AI ESTIMATE बॅज असतो.",
+    "liveApisTitle": "थेट कृषी आणि उपग्रह कनेक्टर",
+    "kaggleDatasetsTitle": "कॅगल संदर्भ डेटासेट (data/manifest.json)",
+    "mlStatusTitle": "पीक रोग ML पाइपलाइन",
+    "mlNotTrained": "स्थानिक कस्टम मॉडेल: NOT_TRAINED (PyTorch/GPU आवश्यक). सध्याची पान तपासणी Gemini Vision (AI ESTIMATE) आणि KVK हेल्पलाइन वापरते."
   }
 }

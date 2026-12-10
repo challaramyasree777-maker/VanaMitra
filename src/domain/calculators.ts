@@ -115,6 +115,43 @@ export function calculateCostAndProfit(
   };
 }
 
+export interface ProfitPercentilesResult {
+  p10NetPerAcreInr: number;
+  p50NetPerAcreInr: number;
+  p90NetPerAcreInr: number;
+  breakEvenPricePerQuintalInr: number;
+  breakEvenYieldQuintalsPerAcre: number;
+  riskBand: 'low' | 'medium' | 'high';
+}
+
+/**
+ * Deterministic P10 / P50 / P90 net profit per acre & risk band.
+ * P10 uses conservative price & 80% yield (weather downside),
+ * P50 uses expected price & 100% yield,
+ * P90 uses optimistic price & 110% yield.
+ */
+export function calculateProfitPercentiles(input: CostBreakdownInput): ProfitPercentilesResult {
+  const base = calculateCostAndProfit(input);
+  const rainDownside = calculateCostAndProfit({ ...input, rainFails: true });
+  const area = Math.max(0.1, input.areaAcres || 1);
+
+  const p10NetPerAcreInr = Math.round(rainDownside.scenarios.conservative.profitInr / area);
+  const p50NetPerAcreInr = Math.round(base.scenarios.expected.profitInr / area);
+  const p90NetPerAcreInr = Math.round((base.scenarios.optimistic.revenueInr * 1.1 - base.totalCostInr) / area);
+
+  const riskBand: 'low' | 'medium' | 'high' =
+    p10NetPerAcreInr < 0 ? 'high' : p10NetPerAcreInr < p50NetPerAcreInr * 0.35 ? 'medium' : 'low';
+
+  return {
+    p10NetPerAcreInr,
+    p50NetPerAcreInr,
+    p90NetPerAcreInr,
+    breakEvenPricePerQuintalInr: base.breakEvenPricePerQuintalInr,
+    breakEvenYieldQuintalsPerAcre: base.breakEvenYieldQuintalsPerAcre,
+    riskBand,
+  };
+}
+
 export function calculatePriceSpread(
   mandiModalPrice: number,
   companyProcurementRate?: number,

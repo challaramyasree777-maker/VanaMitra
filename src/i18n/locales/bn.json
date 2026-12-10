@@ -748,7 +748,13 @@
     "quickToolsTitle": "চাষের সরঞ্জাম",
     "ledgerTabGrow": "ফসল পরামর্শ",
     "ledgerTabPlan": "খরচ-লাভ",
-    "ledgerTabBooks": "খাতা ও বাজার"
+    "ledgerTabBooks": "খাতা ও বাজার",
+    "p10ProfitLabel": "P10 (কম দাম / একর)",
+    "p50ProfitLabel": "P50 (প্রত্যাশিত / একর)",
+    "p90ProfitLabel": "P90 (ভালো দাম / একর)",
+    "riskBandLabel": "ঝুঁকির মাত্রা",
+    "mandiUnitQtl": "₹ / কুইন্টাল",
+    "mandiUnitKg": "₹ / কেজি"
   },
   "seeker": {
     "headerTitle": "জমি ও চাষের অংশীদারিত্ব খুঁজুন",
@@ -1610,5 +1616,14 @@
     "asOf": "তারিখ {{date}}",
     "spokenSamplePrefix": "এটি নমুনা তথ্য, আজকের লাইভ মান নয়।",
     "spokenCachedPrefix": "শেষ সংরক্ষিত মান দেখানো হচ্ছে।"
+  },
+  "sources": {
+    "openBtn": "ডেটা ও উৎস",
+    "title": "ডেটা উৎস, লাইসেন্স ও মডেল অবস্থা",
+    "subtitle": "বনমিত্রের প্রতিটি সংখ্যায় LIVE, CACHED, SAMPLE বা AI ESTIMATE ব্যাজ থাকে।",
+    "liveApisTitle": "লাইভ কৃষি ও স্যাটেলাইট সংযোগ",
+    "kaggleDatasetsTitle": "ক্যাগল রেফারেন্স ডেটাসেট (data/manifest.json)",
+    "mlStatusTitle": "ফসল রোগ ML পাইপলাইন",
+    "mlNotTrained": "স্থানীয় কাস্টম মডেল: NOT_TRAINED (PyTorch/GPU প্রয়োজন)। বর্তমান পাতা পরীক্ষা Gemini Vision (AI ESTIMATE) ও KVK হেল্পলাইন ব্যবহার করে।"
   }
 }

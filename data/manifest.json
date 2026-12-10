@@ -1,5 +1,54 @@
 {
   "generatedAt": "2026-12-10T11:05:00Z",
-  "datasets": []
+  "datasets": [
+    {
+      "id": "crop_yield_india",
+      "ref": "akshatgupta7/crop-yield-in-indian-states-dataset",
+      "title": "Agricultural Crop Yield in Indian States Dataset",
+      "license": "CC BY-SA 4.0",
+      "purpose": "Historical crop yield & rainfall/fertilizer calibration",
+      "localArchive": "data/raw/kaggle/akshatgupta7__crop-yield-in-indian-states-dataset.zip",
+      "bytes": 487518,
+      "sha256": "cd3219952b559b9dfb960410e721de06461118b081d0b43b2b3df0eb61889099",
+      "status": "DOWNLOADED",
+      "fetchedAt": "2026-12-10T11:49:49.247Z"
+    },
+    {
+      "id": "soil_crop_rec",
+      "ref": "atharvaingle/crop-recommendation-dataset",
+      "title": "Crop Recommendation Dataset",
+      "license": "Apache 2.0",
+      "purpose": "Soil N/P/K/pH & rainfall suitability ranges",
+      "localArchive": "data/raw/kaggle/atharvaingle__crop-recommendation-dataset.zip",
+      "bytes": 65234,
+      "sha256": "a98742b6f4ab802c9fbb9b24376f819534afb82f93567a39f979ad5c1c7efd75",
+      "status": "DOWNLOADED",
+      "fetchedAt": "2026-12-10T11:49:51.069Z"
+    },
+    {
+      "id": "mandi_prices_india",
+      "ref": "thammuio/all-agriculture-related-datasets-for-india",
+      "title": "All Agriculture related Datasets for India",
+      "license": "Apache 2.0",
+      "purpose": "Historical Indian mandi commodity price baselines",
+      "localArchive": "data/raw/kaggle/thammuio__all-agriculture-related-datasets-for-india.zip",
+      "bytes": 27252,
+      "sha256": "317999cb5022e7cb1acfec1011bfc19a6a96dd3aba4af424d4b0f911c31603ce",
+      "status": "DOWNLOADED",
+      "fetchedAt": "2026-12-10T11:49:52.635Z"
+    },
+    {
+      "id": "crop_disease_leaves",
+      "ref": "thegoanpanda/rice-crop-diseases",
+      "title": "RICE CROP DISEASES",
+      "license": "MIT",
+      "purpose": "Crop leaf disease taxonomy & image classification benchmark",
+      "localArchive": "data/raw/kaggle/thegoanpanda__rice-crop-diseases.zip",
+      "bytes": 4751659,
+      "sha256": "834815b6effaddd53998df5649f7828b8e7e23606a641cfba6cd2b2b6ffda1e8",
+      "status": "DOWNLOADED",
+      "fetchedAt": "2026-12-10T11:49:56.193Z"
+    }
+  ],
+  "updatedAt": "2026-12-10T11:49:56.194Z"
 }
-

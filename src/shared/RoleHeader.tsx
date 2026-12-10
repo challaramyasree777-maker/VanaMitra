@@ -5,6 +5,7 @@ import {
   Building2,
   Check,
   ChevronDown,
+  Database,
   Globe,
   Landmark,
   Mic,
@@ -21,6 +22,7 @@ import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { PWAInstallButton } from '../components/common/PWAInstallBanner';
 import { Button, Card, Chip, Sheet } from '../components/ui';
+import { DataSourcesPanel } from './DataSourcesPanel';
 
 export type ShellThemeRole = 'farmer' | 'landowner' | 'company' | 'system';
 
@@ -76,6 +78,7 @@ const THEME_CONFIG: Record<
 
 export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme }) => {
   const { t } = useTranslation();
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const {
     user,
     language,
@@ -148,6 +151,16 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setSourcesOpen(true)}
+              aria-label={t('sources.openBtn')}
+              className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2DFD5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1A2419] hover:border-[#1B5E20] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Database className="w-4 h-4 shrink-0 text-[#1B5E20]" />
+              <span>{t('sources.openBtn')}</span>
+            </button>
+
             <button
               type="button"
               data-voice-target="header-lang-select"
@@ -340,6 +353,7 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
           ))}
         </div>
       </Sheet>
+      <DataSourcesPanel open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
     </>
   );
 };

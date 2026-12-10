@@ -1,0 +1,663 @@
+{
+  "version": "2026.1",
+  "updatedAt": "2026-04-01",
+  "count": 32,
+  "crops": [
+    {
+      "id": "paddy_kharif",
+      "nameEn": "Paddy (Kharif Rice)",
+      "category": "cereal",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "high",
+      "durationDays": [
+        120,
+        145
+      ],
+      "yieldQtlPerAcre": [
+        18,
+        26
+      ],
+      "mspInrPerQtl": 2369,
+      "source": "ICAR-IIRR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "wheat_rabi",
+      "nameEn": "Wheat (Rabi)",
+      "category": "cereal",
+      "seasons": [
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        115,
+        135
+      ],
+      "yieldQtlPerAcre": [
+        16,
+        22
+      ],
+      "mspInrPerQtl": 2425,
+      "source": "ICAR-IIWBR & CACP Rabi MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "maize",
+      "nameEn": "Maize (Corn)",
+      "category": "cereal",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        95,
+        115
+      ],
+      "yieldQtlPerAcre": [
+        18,
+        28
+      ],
+      "mspInrPerQtl": 2400,
+      "source": "ICAR-IIMR & CACP MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "ragi",
+      "nameEn": "Finger Millet (Ragi)",
+      "category": "millet",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        105,
+        125
+      ],
+      "yieldQtlPerAcre": [
+        8,
+        13
+      ],
+      "mspInrPerQtl": 4886,
+      "source": "ICAR-IIMR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "jowar",
+      "nameEn": "Sorghum (Jowar)",
+      "category": "millet",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        100,
+        120
+      ],
+      "yieldQtlPerAcre": [
+        8,
+        14
+      ],
+      "mspInrPerQtl": 3699,
+      "source": "ICAR-IIMR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "bajra",
+      "nameEn": "Pearl Millet (Bajra)",
+      "category": "millet",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        80,
+        95
+      ],
+      "yieldQtlPerAcre": [
+        8,
+        13
+      ],
+      "mspInrPerQtl": 2775,
+      "source": "ICAR-IIMR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "tur_arhar",
+      "nameEn": "Pigeon Pea (Tur / Arhar)",
+      "category": "pulse",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        150,
+        180
+      ],
+      "yieldQtlPerAcre": [
+        5,
+        8
+      ],
+      "mspInrPerQtl": 8000,
+      "source": "ICAR-IIPR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "moong",
+      "nameEn": "Green Gram (Moong)",
+      "category": "pulse",
+      "seasons": [
+        "kharif",
+        "zaid"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        65,
+        75
+      ],
+      "yieldQtlPerAcre": [
+        3.5,
+        5.5
+      ],
+      "mspInrPerQtl": 8768,
+      "source": "ICAR-IIPR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "urad",
+      "nameEn": "Black Gram (Urad)",
+      "category": "pulse",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        70,
+        85
+      ],
+      "yieldQtlPerAcre": [
+        3.5,
+        5.5
+      ],
+      "mspInrPerQtl": 7800,
+      "source": "ICAR-IIPR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "chana",
+      "nameEn": "Bengal Gram (Chickpea / Chana)",
+      "category": "pulse",
+      "seasons": [
+        "rabi"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        100,
+        120
+      ],
+      "yieldQtlPerAcre": [
+        6,
+        9
+      ],
+      "mspInrPerQtl": 5650,
+      "source": "ICAR-IIPR & CACP Rabi MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "masoor",
+      "nameEn": "Lentil (Masoor)",
+      "category": "pulse",
+      "seasons": [
+        "rabi"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        110,
+        125
+      ],
+      "yieldQtlPerAcre": [
+        4.5,
+        6.5
+      ],
+      "mspInrPerQtl": 6700,
+      "source": "ICAR-IIPR & CACP Rabi MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "groundnut",
+      "nameEn": "Groundnut (Peanut)",
+      "category": "oilseed",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        105,
+        125
+      ],
+      "yieldQtlPerAcre": [
+        7,
+        11
+      ],
+      "mspInrPerQtl": 7263,
+      "source": "ICAR-DGR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "soybean",
+      "nameEn": "Soybean (Yellow)",
+      "category": "oilseed",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        95,
+        110
+      ],
+      "yieldQtlPerAcre": [
+        6,
+        10
+      ],
+      "mspInrPerQtl": 5328,
+      "source": "ICAR-IISR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "mustard",
+      "nameEn": "Rapeseed & Mustard",
+      "category": "oilseed",
+      "seasons": [
+        "rabi"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        115,
+        135
+      ],
+      "yieldQtlPerAcre": [
+        6,
+        9
+      ],
+      "mspInrPerQtl": 5950,
+      "source": "ICAR-DRMR & CACP Rabi MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "sunflower",
+      "nameEn": "Sunflower",
+      "category": "oilseed",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        90,
+        105
+      ],
+      "yieldQtlPerAcre": [
+        5,
+        8
+      ],
+      "mspInrPerQtl": 7721,
+      "source": "ICAR-IIOR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "sesame",
+      "nameEn": "Sesame (Til)",
+      "category": "oilseed",
+      "seasons": [
+        "kharif",
+        "zaid"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        80,
+        95
+      ],
+      "yieldQtlPerAcre": [
+        2.5,
+        4
+      ],
+      "mspInrPerQtl": 9846,
+      "source": "ICAR-IIOR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "cotton",
+      "nameEn": "Cotton (Medium Staple)",
+      "category": "fibre",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        150,
+        180
+      ],
+      "yieldQtlPerAcre": [
+        8,
+        12
+      ],
+      "mspInrPerQtl": 7710,
+      "source": "ICAR-CICR & CACP Kharif MSP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "sugarcane",
+      "nameEn": "Sugarcane",
+      "category": "cash",
+      "seasons": [
+        "annual"
+      ],
+      "waterNeed": "high",
+      "durationDays": [
+        330,
+        365
+      ],
+      "yieldQtlPerAcre": [
+        350,
+        480
+      ],
+      "mspInrPerQtl": 355,
+      "source": "ICAR-IISR & FRP 2025-26",
+      "sourceUrl": "https://cacp.dacnet.nic.in"
+    },
+    {
+      "id": "tomato",
+      "nameEn": "Tomato (Hybrid)",
+      "category": "vegetable",
+      "seasons": [
+        "kharif",
+        "rabi",
+        "zaid"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        75,
+        110
+      ],
+      "yieldQtlPerAcre": [
+        120,
+        200
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IIHR Bengaluru Package of Practices",
+      "sourceUrl": "https://iihr.res.in"
+    },
+    {
+      "id": "onion",
+      "nameEn": "Onion (Red / Nasik)",
+      "category": "vegetable",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        110,
+        130
+      ],
+      "yieldQtlPerAcre": [
+        80,
+        130
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-DOGR Rajgurunagar Package of Practices",
+      "sourceUrl": "https://dogr.icar.gov.in"
+    },
+    {
+      "id": "potato",
+      "nameEn": "Potato",
+      "category": "vegetable",
+      "seasons": [
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        90,
+        110
+      ],
+      "yieldQtlPerAcre": [
+        90,
+        140
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-CPRI Shimla Package of Practices",
+      "sourceUrl": "https://cpri.icar.gov.in"
+    },
+    {
+      "id": "chilli",
+      "nameEn": "Green / Dry Chilli",
+      "category": "spice",
+      "seasons": [
+        "kharif",
+        "rabi"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        120,
+        160
+      ],
+      "yieldQtlPerAcre": [
+        18,
+        30
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IIHR & Spices Board India",
+      "sourceUrl": "https://www.indianspices.com"
+    },
+    {
+      "id": "turmeric",
+      "nameEn": "Turmeric",
+      "category": "spice",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        240,
+        270
+      ],
+      "yieldQtlPerAcre": [
+        20,
+        30
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IISR Kozhikode",
+      "sourceUrl": "https://spices.res.in"
+    },
+    {
+      "id": "ginger",
+      "nameEn": "Ginger",
+      "category": "spice",
+      "seasons": [
+        "kharif"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        210,
+        240
+      ],
+      "yieldQtlPerAcre": [
+        45,
+        70
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IISR Kozhikode",
+      "sourceUrl": "https://spices.res.in"
+    },
+    {
+      "id": "brinjal",
+      "nameEn": "Brinjal (Eggplant)",
+      "category": "vegetable",
+      "seasons": [
+        "kharif",
+        "rabi",
+        "zaid"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        90,
+        130
+      ],
+      "yieldQtlPerAcre": [
+        90,
+        150
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IIVR Varanasi",
+      "sourceUrl": "https://iivr.icar.gov.in"
+    },
+    {
+      "id": "okra",
+      "nameEn": "Okra (Bhindi)",
+      "category": "vegetable",
+      "seasons": [
+        "kharif",
+        "zaid"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        60,
+        90
+      ],
+      "yieldQtlPerAcre": [
+        35,
+        55
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-IIVR Varanasi",
+      "sourceUrl": "https://iivr.icar.gov.in"
+    },
+    {
+      "id": "banana",
+      "nameEn": "Banana (Grand Naine)",
+      "category": "fruit",
+      "seasons": [
+        "annual"
+      ],
+      "waterNeed": "high",
+      "durationDays": [
+        330,
+        365
+      ],
+      "yieldQtlPerAcre": [
+        220,
+        320
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-NRCB Tiruchirappalli",
+      "sourceUrl": "https://nrcb.icar.gov.in"
+    },
+    {
+      "id": "mango",
+      "nameEn": "Mango (Orchard)",
+      "category": "fruit",
+      "seasons": [
+        "perennial"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        365,
+        365
+      ],
+      "yieldQtlPerAcre": [
+        35,
+        60
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-CISH Lucknow",
+      "sourceUrl": "https://cish.icar.gov.in"
+    },
+    {
+      "id": "coconut",
+      "nameEn": "Coconut (Tall / Hybrid)",
+      "category": "plantation",
+      "seasons": [
+        "perennial"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        365,
+        365
+      ],
+      "yieldQtlPerAcre": [
+        40,
+        65
+      ],
+      "mspInrPerQtl": 11582,
+      "source": "ICAR-CPCRI & Coconut Development Board MSP",
+      "sourceUrl": "https://cpcri.icar.gov.in"
+    },
+    {
+      "id": "arecanut",
+      "nameEn": "Arecanut",
+      "category": "plantation",
+      "seasons": [
+        "perennial"
+      ],
+      "waterNeed": "high",
+      "durationDays": [
+        365,
+        365
+      ],
+      "yieldQtlPerAcre": [
+        8,
+        14
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-CPCRI Kasaragod",
+      "sourceUrl": "https://cpcri.icar.gov.in"
+    },
+    {
+      "id": "marigold",
+      "nameEn": "Marigold (Commercial Flower)",
+      "category": "floriculture",
+      "seasons": [
+        "kharif",
+        "rabi",
+        "zaid"
+      ],
+      "waterNeed": "medium",
+      "durationDays": [
+        70,
+        95
+      ],
+      "yieldQtlPerAcre": [
+        50,
+        80
+      ],
+      "mspInrPerQtl": null,
+      "source": "ICAR-DFR Pune",
+      "sourceUrl": "https://dfr.icar.gov.in"
+    },
+    {
+      "id": "moringa",
+      "nameEn": "Drumstick (Moringa PKM-1)",
+      "category": "vegetable",
+      "seasons": [
+        "perennial"
+      ],
+      "waterNeed": "low",
+      "durationDays": [
+        180,
+        240
+      ],
+      "yieldQtlPerAcre": [
+        60,
+        95
+      ],
+      "mspInrPerQtl": null,
+      "source": "TNAU & ICAR-IIHR",
+      "sourceUrl": "https://iihr.res.in"
+    }
+  ]
+}

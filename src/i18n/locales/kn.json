@@ -748,7 +748,13 @@
     "quickToolsTitle": "ಕೃಷಿ ಸಾಧನಗಳು",
     "ledgerTabGrow": "ಬೆಳೆ ಸಲಹೆ",
     "ledgerTabPlan": "ವೆಚ್ಚ-ಲಾಭ",
-    "ledgerTabBooks": "ಖಾತೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ"
+    "ledgerTabBooks": "ಖಾತೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ",
+    "p10ProfitLabel": "P10 (ಕಡಿಮೆ ದರ / ಎಕರೆ)",
+    "p50ProfitLabel": "P50 (ನಿರೀಕ್ಷಿತ / ಎಕರೆ)",
+    "p90ProfitLabel": "P90 (ಉತ್ತಮ ದರ / ಎಕರೆ)",
+    "riskBandLabel": "ಅಪಾಯದ ಮಟ್ಟ",
+    "mandiUnitQtl": "₹ / ಕ್ವಿಂಟಲ್",
+    "mandiUnitKg": "₹ / ಕೆ.ಜಿ"
   },
   "seeker": {
     "headerTitle": "ಭೂಮಿ ಮತ್ತು ಕೃಷಿ ಪಾಲುದಾರಿಕೆ ಹುಡುಕಿ",
@@ -1610,5 +1616,14 @@
     "asOf": "ದಿನಾಂಕ {{date}}",
     "spokenSamplePrefix": "ಇದು ಮಾದರಿ ಮಾಹಿತಿ, ಇಂದಿನ ನಿಜವಾದ ಬೆಲೆ ಅಲ್ಲ.",
     "spokenCachedPrefix": "ಕೊನೆಯ ಬಾರಿ ಸಂಗ್ರಹಿಸಿದ ಮಾಹಿತಿ ತೋರಿಸಲಾಗುತ್ತಿದೆ."
+  },
+  "sources": {
+    "openBtn": "ಡೇಟಾ ಮತ್ತು ಮೂಲಗಳು",
+    "title": "ಡೇಟಾ ಮೂಲಗಳು, ಪರವಾನಗಿ ಮತ್ತು ಮಾದರಿ ಸ್ಥಿತಿ",
+    "subtitle": "ವನಮಿತ್ರದಲ್ಲಿನ ಪ್ರತಿಯೊಂದು ಸಂಖ್ಯೆಯೂ LIVE, CACHED, SAMPLE ಅಥವಾ AI ESTIMATE ಬ್ಯಾಡ್ಜ್ ಹೊಂದಿರುತ್ತದೆ.",
+    "liveApisTitle": "ಲೈವ್ ಕೃಷಿ ಮತ್ತು ಉಪಗ್ರಹ ಮೂಲಗಳು",
+    "kaggleDatasetsTitle": "ಕ್ಯಾಗಲ್ ಉಲ್ಲೇಖ ಡೇಟಾಸೆಟ್‌ಗಳು (data/manifest.json)",
+    "mlStatusTitle": "ಬೆಳೆ ರೋಗ ML ಪೈಪ್‌ಲೈನ್",
+    "mlNotTrained": "ಸ್ಥಳೀಯ ಮಾದರಿ: NOT_TRAINED (PyTorch/GPU ಅಗತ್ಯವಿದೆ). ಪ್ರಸ್ತುತ ಎಲೆ ಪರೀಕ್ಷೆಯು Gemini Vision (AI ESTIMATE) ಮತ್ತು KVK ಸಹಾಯವಾಣಿ ಬಳಸುತ್ತದೆ."
   }
 }

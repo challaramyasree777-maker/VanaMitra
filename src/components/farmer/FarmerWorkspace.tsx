@@ -27,6 +27,7 @@ import { AreaUnit, CostBreakdownInput, LandParcel, SoilAnalysis } from '../../do
 import {
   calculateCostAndProfit,
   calculatePriceSpread,
+  calculateProfitPercentiles,
   convertArea,
   formatINR,
 } from '../../domain/calculators';
@@ -409,7 +410,9 @@ export const FarmerWorkspace: React.FC = () => {
     }
   }, [activeParcel]);
 
+  const [mandiUnit, setMandiUnit] = useState<'qtl' | 'kg'>('qtl');
   const profitSummary = useMemo(() => calculateCostAndProfit(costInput), [costInput]);
+  const profitPercentiles = useMemo(() => calculateProfitPercentiles(costInput), [costInput]);
   const scenarioChartData = [
     {
       name: t('calc.conservative'),
@@ -2254,6 +2257,25 @@ export const FarmerWorkspace: React.FC = () => {
                     />
                   </div>
 
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+                    <Stat
+                      label={t('farmer.p10ProfitLabel')}
+                      value={formatINR(profitPercentiles.p10NetPerAcreInr)}
+                    />
+                    <Stat
+                      label={t('farmer.p50ProfitLabel')}
+                      value={formatINR(profitPercentiles.p50NetPerAcreInr)}
+                    />
+                    <Stat
+                      label={t('farmer.p90ProfitLabel')}
+                      value={formatINR(profitPercentiles.p90NetPerAcreInr)}
+                    />
+                    <Stat
+                      label={t('farmer.riskBandLabel')}
+                      value={profitPercentiles.riskBand.toUpperCase()}
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2.5">
                       {(
@@ -2612,11 +2634,29 @@ export const FarmerWorkspace: React.FC = () => {
                     <h2 className="text-xl font-bold">{t('market.title')}</h2>
                     <p className="text-sm text-[#526050]">{t('market.subtitle')}</p>
                   </div>
-                  <DataBadge
-                    status={isOnline ? 'LIVE' : 'CACHED'}
-                    source="Agmarknet / e-NAM"
-                    asOf={lastDataUpdatedAt}
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] p-0.5 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setMandiUnit('qtl')}
+                        className={`rounded-lg px-2.5 py-1 cursor-pointer ${mandiUnit === 'qtl' ? 'bg-[#1B5E20] text-white' : 'text-[#526050]'}`}
+                      >
+                        {t('farmer.mandiUnitQtl')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMandiUnit('kg')}
+                        className={`rounded-lg px-2.5 py-1 cursor-pointer ${mandiUnit === 'kg' ? 'bg-[#1B5E20] text-white' : 'text-[#526050]'}`}
+                      >
+                        {t('farmer.mandiUnitKg')}
+                      </button>
+                    </div>
+                    <DataBadge
+                      status={isOnline ? 'LIVE' : 'CACHED'}
+                      source="Agmarknet / e-NAM"
+                      asOf={lastDataUpdatedAt}
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
                   {mandiPrices.map((m) => {
@@ -2639,15 +2679,18 @@ export const FarmerWorkspace: React.FC = () => {
                           <Card padding="sm">
                             <div className="text-xs text-[#526050]">{t('market.mandiModal')}</div>
                             <div className="tabular-nums font-bold text-[#1A2419]">
-                              {formatINR(m.modalPrice)}
-                              {t('common.perQtl')}
+                              {mandiUnit === 'kg'
+                                ? `${formatINR(Math.round((m.modalPrice / 100) * 10) / 10)}/kg`
+                                : `${formatINR(m.modalPrice)}${t('common.perQtl')}`}
                             </div>
                           </Card>
                           <Card padding="sm">
                             <div className="text-xs text-[#526050]">{t('market.companyRate')}</div>
                             <div className="tabular-nums font-bold text-[#1B5E20]">
                               {matchingRate
-                                ? `${formatINR(matchingRate.ratePerQuintalInr)}${t('common.perQtl')}`
+                                ? mandiUnit === 'kg'
+                                  ? `${formatINR(Math.round((matchingRate.ratePerQuintalInr / 100) * 10) / 10)}/kg`
+                                  : `${formatINR(matchingRate.ratePerQuintalInr)}${t('common.perQtl')}`
                                 : t('market.noActiveOffer')}
                             </div>
                           </Card>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateCostAndProfit,
   calculatePriceSpread,
+  calculateProfitPercentiles,
   convertArea,
   encodeGeohash,
   formatINR,
@@ -103,6 +104,28 @@ test('cost and profit engine calculates break-even and rain-fails sensitivity de
 
   assert.equal(drought.effectiveYieldQuintals, 13);
   assert.ok(drought.scenarios.expected.profitInr < normal.scenarios.expected.profitInr);
+
+  const pct = calculateProfitPercentiles({
+    areaAcres: 2,
+    seedsInr: 3000,
+    fertilisersInr: 6000,
+    soilPrepInr: 4000,
+    labourInr: 10000,
+    irrigationInr: 2000,
+    electricityFuelInr: 1500,
+    pestManagementInr: 2000,
+    equipmentRentalInr: 3000,
+    transportInr: 1500,
+    packagingInr: 500,
+    storageInr: 500,
+    otherInr: 1000,
+    expectedYieldQuintalsPerAcre: 10,
+    conservativePriceInr: 3500,
+    expectedPriceInr: 4000,
+    optimisticPriceInr: 4500,
+  });
+  assert.ok(pct.p10NetPerAcreInr <= pct.p50NetPerAcreInr);
+  assert.ok(pct.p50NetPerAcreInr <= pct.p90NetPerAcreInr);
 });
 
 test('price spread never equates spread to company profit', () => {

@@ -748,7 +748,13 @@
     "quickToolsTitle": "விவசாய கருவிகள்",
     "ledgerTabGrow": "பயிர் ஆலோசனை",
     "ledgerTabPlan": "செலவு-லாபம்",
-    "ledgerTabBooks": "கணக்கு & சந்தை"
+    "ledgerTabBooks": "கணக்கு & சந்தை",
+    "p10ProfitLabel": "P10 (குறைந்த விலை / ஏக்கர்)",
+    "p50ProfitLabel": "P50 (எதிர்பார்ப்பு / ஏக்கர்)",
+    "p90ProfitLabel": "P90 (சிறந்த விலை / ஏக்கர்)",
+    "riskBandLabel": "ஆபத்து நிலை",
+    "mandiUnitQtl": "₹ / குவிண்டால்",
+    "mandiUnitKg": "₹ / கிலோ"
   },
   "seeker": {
     "headerTitle": "நிலம் & பண்ணைக் கூட்டாண்மை தேடு",
@@ -1610,5 +1616,14 @@
     "asOf": "{{date}} வரை",
     "spokenSamplePrefix": "இது மாதிரி தரவு, இன்றைய நேரடி மதிப்பு அல்ல.",
     "spokenCachedPrefix": "கடைசியாக சேமிக்கப்பட்ட தரவு காட்டப்படுகிறது."
+  },
+  "sources": {
+    "openBtn": "தரவு & ஆதாரங்கள்",
+    "title": "தரவு ஆதாரங்கள், உரிமங்கள் & மாதிரி நிலை",
+    "subtitle": "வனமித்ராவில் உள்ள ஒவ்வொரு எண்ணிலும் LIVE, CACHED, SAMPLE அல்லது AI ESTIMATE பேட்ஜ் இருக்கும்.",
+    "liveApisTitle": "நேரடி வேளாண் & செயற்கைக்கோள் இணைப்புகள்",
+    "kaggleDatasetsTitle": "கேகிள் குறிப்பு தரவுத்தொகுப்புகள் (data/manifest.json)",
+    "mlStatusTitle": "பயிர் நோய் ML பைப்லைன்",
+    "mlNotTrained": "உள்ளூர் மாதிரி: NOT_TRAINED (PyTorch/GPU தேவை). தற்போதைய இலை சோதனை Gemini Vision (AI ESTIMATE) மற்றும் KVK உதவி எண்ணைப் பயன்படுத்துகிறது."
   }
 }
