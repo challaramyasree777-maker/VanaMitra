@@ -1564,7 +1564,7 @@ export const FarmerWorkspace: React.FC = () => {
                         </Card>
 
                         <Card variant="tint" padding="sm" className="space-y-1.5">
-                          <div className="text-xs font-bold uppercase text-[#1E88E5]">
+                          <div className="text-xs font-bold uppercase text-[#1565C0]">
                             {t('farmer.regionalDatasetTitle')}
                           </div>
                           {item.regionalDataset ? (

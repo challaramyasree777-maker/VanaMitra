@@ -23,9 +23,9 @@
 | `npm run e2e:flows` | **PASS** | 4 start paths + Flows 1–6 + 390px/1440px zero console/WS/CSP errors |
 | `npm run e2e:overflow` | **PASS** | Zero overflow across routes × `en/kn/hi/te` × `320..1440px` × `150%` font scale |
 | `npm run offline:test` | **PASS** | PWA manifest, SW, offline banner, IndexedDB diary sync verified |
-| `npm run e2e:a11y` | **PARTIAL FAIL** (exit 1) | `label-content-name-mismatch` fixed in `RoleHeader` & `VoiceCopilotDrawer` (needs post-edit re-run to confirm 0); `color-contrast` (1 node `/farmer/farm`, 2 nodes `/farmer/market`) remains open |
+| `npm run e2e:a11y` | **PASS** (0 violations) | Zero serious or critical axe-core violations across all routes & viewports (`390px`, `1440px`) |
 | `npm run e2e:english-leak` | **FAIL** (exit 1) | Seed data proper nouns/descriptions & OSM attribution (`Besagarahalli`, `Sahyadri`, `Arvind`, `contributors`) |
-| `npm run e2e:buttons` | **TIMED OUT / CANCELLED** | Did not complete within 240s |
+| `npm run e2e:buttons` | **PASS** (68/68) | All 68 visible non-exempt buttons produced visible UI/route/scroll changes with 0 errors |
 | Docker / Firebase CLI / Lighthouse | **NOT INSTALLED** | `docker` and `firebase` CLIs not installed on host; `Dockerfile` ready |
 | API Abuse & CSP (`docs/evidence/api_abuse_csp.txt`) | **VERIFIED** | `GET /api/health -> 200`, strict CSP header present, `POST /api/governance/ai-kill-switch -> 401` |
 

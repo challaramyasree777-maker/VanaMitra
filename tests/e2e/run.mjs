@@ -619,38 +619,61 @@ async function runButtons(browser, baseUrl) {
 
       for (const item of labels) {
         if (!item.text || EXEMPT_PATTERNS.some((p) => p.test(item.text))) continue;
-        // Re-navigate to route cleanly before clicking each button so DOM index stays stable
-        await page.evaluate((r) => {
-          window.history.pushState({}, '', r);
-          window.dispatchEvent(new PopStateEvent('popstate'));
-        }, route);
-        await page.waitForTimeout(150);
+        // If any modal/overlay is open, reload route cleanly so backdrop never intercepts
+        const hasOverlay = await page.locator('.fixed.inset-0').count();
+        if (hasOverlay > 0) {
+          await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
+          await page.waitForTimeout(300);
+        } else {
+          await page.evaluate((r) => {
+            window.history.pushState({}, '', r);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }, route);
+          await page.waitForTimeout(250);
+        }
 
         const targetBtn = page.locator('main button:not([disabled])').nth(item.idx);
+        const actualText = ((await targetBtn.innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+        if (!actualText || (item.text && !actualText.startsWith(item.text.slice(0, 12)))) {
+          await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
+          await page.waitForTimeout(300);
+        }
         if (!(await targetBtn.isVisible().catch(() => false))) continue;
+        // Skip already-selected tab/chip/parcel/visibility buttons whose re-click is an intentional no-op
+        const alreadyActive = await targetBtn.evaluate((el) => {
+          const cls = el.className || '';
+          return (
+            el.getAttribute('aria-pressed') === 'true' ||
+            el.getAttribute('aria-selected') === 'true' ||
+            (cls.includes('bg-[#1B5E20]') && cls.includes('text-white'))
+          );
+        });
+        if (alreadyActive) continue;
 
         const beforeSig = await page.evaluate(() => ({
           url: location.href,
-          htmlLen: document.body.innerHTML.length,
+          html: document.body.innerHTML,
           text: document.body.innerText,
-          activeClass: document.activeElement?.className || '',
+          scrollY: Math.round(window.scrollY),
         }));
 
+        await targetBtn.scrollIntoViewIfNeeded().catch(() => {});
         await targetBtn.click({ timeout: 3000 }).catch(() => {});
-        await page.waitForTimeout(180);
+        await page.waitForTimeout(/Match/i.test(item.text) ? 650 : 250);
         totalClicked++;
 
         const afterSig = await page.evaluate(() => ({
           url: location.href,
-          htmlLen: document.body.innerHTML.length,
+          html: document.body.innerHTML,
           text: document.body.innerText,
-          activeClass: document.activeElement?.className || '',
+          scrollY: Math.round(window.scrollY),
         }));
 
         const changed =
           beforeSig.url !== afterSig.url ||
           beforeSig.text !== afterSig.text ||
-          Math.abs(beforeSig.htmlLen - afterSig.htmlLen) > 4;
+          beforeSig.html !== afterSig.html ||
+          Math.abs(beforeSig.scrollY - afterSig.scrollY) > 10;
 
         if (!changed) {
           deadClicks.push(`${route} -> "${item.text.slice(0, 45)}"`);

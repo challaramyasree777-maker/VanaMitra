@@ -489,7 +489,7 @@ export const CompanyPortal: React.FC = () => {
             <Button
               size="compact"
               onClick={async () => {
-                const res = await apiClient.matchLand(nlQuery, discoverableParcels);
+                const res = await apiClient.matchLand(nlQuery.trim() || 'irrigated fertile land', discoverableParcels);
                 if (Array.isArray(res?.matches)) setAiMatches(res.matches);
               }}
             >

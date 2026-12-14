@@ -84,8 +84,8 @@ export const SeedToProfitFlowSvg: React.FC<{
           <div className="text-[11px] opacity-85">{t('visuals.totalCost')}</div>
           <div className="tabular-nums font-bold">{totalCost}</div>
         </div>
-        <div className="min-w-0 rounded-lg bg-[#1E88E5] px-2.5 py-2 text-white">
-          <div className="text-[11px] opacity-85">{t('visuals.estRevenue')}</div>
+        <div className="min-w-0 rounded-lg bg-[#1565C0] px-2.5 py-2 text-white">
+          <div className="text-[11px] opacity-95">{t('visuals.estRevenue')}</div>
           <div className="tabular-nums font-bold">{revenue}</div>
         </div>
         <div className={`min-w-0 rounded-lg px-2.5 py-2 text-white ${positive ? 'bg-[#1B5E20]' : 'bg-[#C62828]'}`}>
@@ -210,7 +210,7 @@ export const Cultivation12StageGrid: React.FC<{
                   <span>{timing}</span>
                 </div>
                 {calendarRange && (
-                  <div className="text-[11px] font-medium text-[#1E88E5] mt-0.5 tabular-nums">
+                  <div className="text-[11px] font-medium text-[#1565C0] mt-0.5 tabular-nums">
                     {calendarRange}
                   </div>
                 )}

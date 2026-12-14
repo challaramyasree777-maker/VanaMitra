@@ -1154,7 +1154,14 @@ export const LandownerWorkspace: React.FC = () => {
                           variant="ghost"
                           onClick={() => {
                             const val = Number(counterInput[bid.id]);
-                            if (val > 0) updateBidStatus(bid.id, 'countered', val);
+                            if (val > 0) {
+                              updateBidStatus(bid.id, 'countered', val);
+                            } else {
+                              setCounterInput((prev) => ({
+                                ...prev,
+                                [bid.id]: String(Math.round((bid.amountPerAcreInr || 25000) * 1.1)),
+                              }));
+                            }
                           }}
                         >
                           {t('landowner.counterBtn')}

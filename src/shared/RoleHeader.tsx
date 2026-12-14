@@ -175,9 +175,10 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
             <button
               type="button"
               onClick={() => setNotifSheetOpen(true)}
-              aria-label={t('shell.openNotificationsAria')}
+              title={t('shell.openNotificationsAria')}
               className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E2DFD5] bg-white text-[#1A2419] hover:border-[#1B5E20] cursor-pointer"
             >
+              <span className="sr-only">{t('shell.openNotificationsAria')}</span>
               <Bell className="w-4 h-4" />
               {unreadNotifs > 0 && (
                 <span className="absolute -top-1 -right-1 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-[#C62828] px-1 text-[10px] font-bold text-white">
