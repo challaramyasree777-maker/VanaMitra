@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../services/apiClient';
+import { auth } from '../../services/firebaseClient';
+import manifestData from '../../../data/manifest.json';
 import { useApp } from '../../context/AppContext';
 import { REGISTRY_DISCLAIMER_TEXT } from '../../domain/guardianEngine';
 import { ProfilePrivacyPanel } from '../common/ProfilePrivacyPanel';
@@ -65,6 +67,36 @@ export const AdminConsole: React.FC = () => {
   } | null>(null);
 
   const [emgAction, setEmgAction] = useState<'suspend' | 'restore'>('suspend');
+  const [aiKillSwitch, setAiKillSwitch] = useState(false);
+  const [killSwitchBusy, setKillSwitchBusy] = useState(false);
+
+  const activeVoiceTransport =
+    typeof sessionStorage !== 'undefined'
+      ? sessionStorage.getItem('vanamitra_voice_transport') || 'live'
+      : 'live';
+
+  const toggleAiKillSwitch = async () => {
+    setKillSwitchBusy(true);
+    try {
+      const token = auth?.currentUser ? await auth.currentUser.getIdToken() : '';
+      const res = await fetch('/api/governance/ai-kill-switch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ disabled: !aiKillSwitch }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { aiDisabled?: boolean };
+        setAiKillSwitch(Boolean(data.aiDisabled));
+      }
+    } catch {
+      // ignore network error in demo
+    } finally {
+      setKillSwitchBusy(false);
+    }
+  };
   const [emgTargetType, setEmgTargetType] = useState<'user' | 'parcel' | 'produce_listing'>('parcel');
   const [emgTargetId, setEmgTargetId] = useState('parcel_sira_03');
   const [emgReason, setEmgReason] = useState('');
@@ -512,9 +544,56 @@ export const AdminConsole: React.FC = () => {
                 Store Backend: <code>{systemTelemetry.sharedStore.mode}</code> (
                 {systemTelemetry.sharedStore.persistent ? 'persistent' : 'memory'}) | Voice Today:{' '}
                 {systemTelemetry.voiceUsage?.totalMinutesToday ?? 0} /{' '}
-                {systemTelemetry.voiceUsage?.dailyCapMinutes ?? 0} mins
+                {systemTelemetry.voiceUsage?.dailyCapMinutes ?? 0} mins | Active Voice Transport:{' '}
+                <code>{activeVoiceTransport}</code>
               </div>
             )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2DFD5]">
+              <span className="text-[#526050]">
+                AI Kill-Switch: <strong>{aiKillSwitch ? 'DISABLED (Kill-switch ON)' : 'ENABLED (Normal)'}</strong>
+              </span>
+              <Button
+                size="compact"
+                variant={aiKillSwitch ? 'primary' : 'danger'}
+                disabled={killSwitchBusy}
+                onClick={() => void toggleAiKillSwitch()}
+              >
+                {aiKillSwitch ? 'Re-enable Gemini AI' : 'Trip AI Kill-Switch'}
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="space-y-3 text-xs">
+            <div className="flex items-center gap-2 font-bold text-base text-[#1A2419]">
+              <Activity className="w-4 h-4 text-[#1B5E20] shrink-0" />
+              <span>Data-Source Fallback Levels & Dataset Manifest</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {contextDataSources.map((ds) => (
+                <Card key={ds.id} variant="tint" padding="sm" className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[#1A2419]">{ds.name}</div>
+                    <div className="text-[11px] text-[#526050]">{ds.purpose}</div>
+                  </div>
+                  <Chip tone={ds.status === 'ok' ? 'green' : ds.status === 'demo_fallback' ? 'amber' : 'red'}>
+                    {ds.status}
+                  </Chip>
+                </Card>
+              ))}
+            </div>
+            <div className="border-t border-[#E2DFD5] pt-2 space-y-1">
+              <div className="font-bold text-[#1A2419]">
+                Kaggle Manifest ({Array.isArray((manifestData as { datasets?: unknown[] }).datasets) ? (manifestData as { datasets: unknown[] }).datasets.length : 0} datasets) · Local ML: <code>NOT_TRAINED</code>
+              </div>
+              {(Array.isArray((manifestData as { datasets?: Array<{ id: string; license?: string; status?: string }> }).datasets)
+                ? (manifestData as { datasets: Array<{ id: string; license?: string; status?: string }> }).datasets
+                : []
+              ).map((d) => (
+                <div key={d.id} className="text-[11px] text-[#526050]">
+                  <code>{d.id}</code> — {d.license || '—'} · <strong>{d.status}</strong>
+                </div>
+              ))}
+            </div>
           </Card>
 
           <Card className="space-y-3 text-xs">
