@@ -43,9 +43,17 @@ export async function initSharedStore(): Promise<SharedStoreHealth> {
   try {
     const adminApp = getAdminApp();
     const cfg = getFirebaseConfig();
-    if (!adminApp || !cfg) {
+    const hasAdcOrEmulator = Boolean(
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+        process.env.K_SERVICE ||
+        process.env.FUNCTION_TARGET ||
+        process.env.FIRESTORE_EMULATOR_HOST
+    );
+    if (!adminApp || !cfg || !hasAdcOrEmulator) {
       storeBackend = 'memory_fallback';
-      storeWarning = 'Firebase project is not configured; using process memory for rate limits and shared state.';
+      storeWarning = !adminApp || !cfg
+        ? 'Firebase project is not configured; using process memory for rate limits and shared state.'
+        : 'No GCP service account / ADC credentials in local environment; using L1 memory store.';
       return getSharedStoreHealth();
     }
     const db =

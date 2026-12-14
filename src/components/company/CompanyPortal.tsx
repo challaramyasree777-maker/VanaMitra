@@ -477,13 +477,14 @@ export const CompanyPortal: React.FC = () => {
             </Chip>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
             <input
               type="text"
+              size={1}
               value={nlQuery}
               onChange={(e) => setNlQuery(e.target.value)}
               placeholder={t('company.requirementPlaceholder')}
-              className={`${INPUT_CLASS} flex-1 min-w-[12rem]`}
+              className={`${INPUT_CLASS} flex-1 min-w-0 max-w-full w-full sm:w-auto`}
             />
             <Button
               size="compact"
@@ -971,7 +972,7 @@ export const CompanyPortal: React.FC = () => {
                   value={chatText}
                   onChange={(e) => setChatText(e.target.value)}
                   placeholder={t('landowner.replyPlaceholder', { lang: language.toUpperCase() })}
-                  className={`${INPUT_CLASS} flex-1 min-w-[12rem]`}
+                  className={`${INPUT_CLASS} flex-1 min-w-0 w-full sm:w-auto`}
                 />
                 <Button
                   data-voice-target="chat-send-btn"

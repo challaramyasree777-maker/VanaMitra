@@ -39,7 +39,7 @@ export const CompanyShell: React.FC = () => {
   return (
     <div
       data-role-shell="company"
-      className="min-h-screen bg-[#F4F7FB] text-[#1A2419] flex flex-col"
+      className="min-h-screen overflow-x-hidden bg-[#F4F7FB] text-[#1A2419] flex flex-col"
     >
       <RoleHeader roleTheme="company" />
 
@@ -70,9 +70,8 @@ export const CompanyShell: React.FC = () => {
                   type="button"
                   data-voice-target={`nav-company-${item.id}`}
                   onClick={() => navigate(`/company/${item.id}`)}
-                  className={`w-full min-h-[48px] flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-left transition cursor-pointer whitespace-nowrap ${
-                    active ? 'bg-[#1E3A5F] text-white' : 'text-[#1A2419] hover:bg-[#F4F7FB]'
-                  }`}
+                  className={`w-full min-h-[48px] flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-left transition cursor-pointer whitespace-nowrap ${active ? 'bg-[#1E3A5F] text-white' : 'text-[#1A2419] hover:bg-[#F4F7FB]'
+                    }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
@@ -106,11 +105,10 @@ export const CompanyShell: React.FC = () => {
                 type="button"
                 data-voice-target={`nav-company-mobile-${item.id}`}
                 onClick={() => navigate(`/company/${item.id}`)}
-                className={`min-h-[56px] px-1 py-1.5 flex flex-col items-center justify-center text-[11px] font-semibold leading-tight text-center cursor-pointer whitespace-nowrap ${
-                  active
+                className={`min-h-[56px] px-1 py-1.5 flex flex-col items-center justify-center text-[11px] font-semibold leading-tight text-center cursor-pointer whitespace-nowrap ${active
                     ? 'text-[#1E3A5F] bg-[#1E3A5F]/10 border-t-2 border-[#1E3A5F]'
                     : 'text-[#526050]'
-                }`}
+                  }`}
               >
                 <Icon className="w-4 h-4 mb-0.5 shrink-0" />
                 <span className="truncate max-w-full">{item.label}</span>

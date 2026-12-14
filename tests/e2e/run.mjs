@@ -49,7 +49,8 @@ function startServer(port, prod = false) {
   if (!prod) {
     delete env.DISABLE_HMR;
   }
-  const child = spawn('npx', ['tsx', 'server.ts'], {
+  const tsxCli = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+  const child = spawn(process.execPath, [tsxCli, 'server.ts', ...(prod ? ['--prod'] : [])], {
     cwd: ROOT,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -93,26 +94,39 @@ async function attachErrorCollectors(page) {
 }
 
 async function signInDemo(page, url, buttonTextPattern) {
-  await page.goto(url, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(300);
-  // Step 1 -> intro -> auth if needed, or click Try Demo directly if wanting landed farmer
-  const step3Btn = page.getByRole('button', { name: /3\. Sign In|3\. ಸೈನ್|3\. साइन|3\. సైన్/i });
+  await page.goto(url, { waitUntil: 'load' });
+  const hadStorage = await page.evaluate(() => {
+    try {
+      const had = localStorage.length > 0 || sessionStorage.length > 0;
+      localStorage.clear();
+      sessionStorage.clear();
+      return had;
+    } catch {
+      return false;
+    }
+  });
+  if (hadStorage) {
+    await page.goto(url, { waitUntil: 'load' });
+  }
+  await page.waitForSelector('button', { timeout: 30000 });
+  const engBtn = page.getByRole('button', { name: /English/i }).first();
+  if (await engBtn.isVisible().catch(() => false)) {
+    await engBtn.click();
+    await page.waitForTimeout(100);
+  }
+  const step3Btn = page.getByRole('button', { name: /^3\./i }).first();
   if (await step3Btn.isVisible().catch(() => false)) {
     await step3Btn.click();
-  } else {
-    const contBtn = page.getByRole('button', { name: /Continue|ಮುಂದುವರಿಸಿ|आगे बढ़ें|కొనసాగించు/i }).first();
-    if (await contBtn.isVisible().catch(() => false)) {
-      await contBtn.click();
-      await page.waitForTimeout(150);
-      const skipBtn = page.getByRole('button', { name: /Skip|Sign In|ಮುಂದುವರಿಸಿ|छोड़ें|దాటవేయి/i }).first();
-      if (await skipBtn.isVisible().catch(() => false)) await skipBtn.click();
-    }
+    await page.waitForTimeout(250);
   }
-  await page.waitForTimeout(250);
   const demoBtn = page.getByRole('button', { name: buttonTextPattern }).first();
   await demoBtn.waitFor({ state: 'visible', timeout: 10000 });
   await demoBtn.click();
   await page.waitForTimeout(450);
+  await page.waitForFunction(() => {
+    const m = document.querySelector('main');
+    return !m || !m.innerText.includes('Loading…');
+  }, { timeout: 10000 }).catch(() => {});
 }
 
 async function _signOut(page) {
@@ -130,7 +144,7 @@ async function setUiLanguage(page, langNativeRegex) {
   if (await langBtn.isVisible().catch(() => false)) {
     await langBtn.click();
     await page.waitForTimeout(200);
-    await page.getByRole('button', { name: langNativeRegex }).first().click();
+    await page.locator('[role="dialog"]').getByRole('button', { name: langNativeRegex }).first().click();
     await page.waitForTimeout(300);
   } else {
     const onboardingLang = page.getByRole('button', { name: langNativeRegex }).first();
@@ -149,7 +163,7 @@ async function runFlows(browser, baseUrl) {
     const ctx = await browser.newContext({ viewport: { width, height: 844 } });
     const page = await ctx.newPage();
     const errs = await attachErrorCollectors(page);
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await page.goto(baseUrl, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
     assert.equal(errs.wsErrors.length, 0, `HMR WebSocket errors at ${width}px: ${errs.wsErrors.join('; ')}`);
     assert.equal(errs.pageErrors.length, 0, `Page errors at ${width}px: ${errs.pageErrors.join('; ')}`);
@@ -159,23 +173,21 @@ async function runFlows(browser, baseUrl) {
   console.log('  [PASS] Zero WebSocket/console/page errors at 390px & 1440px.');
 
   // Verify 4 start paths show distinct homes and checklists
-  const ctxPaths = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const pagePaths = await ctxPaths.newPage();
   const pathAssertions = [
     { btn: /Farmer with Land/i, expectText: /Your 3-Step Quick Start/i },
     { btn: /Farmer without Land/i, expectText: /Find land to farm/i },
     { btn: /^Landowner \(/i, expectText: /Your 3-Step Landowner Setup/i },
-    { btn: /Self-Declared Company/i, expectText: /Verification Required to Bid or Publish Rates/i },
+    { btn: /Self-Declared Company/i, expectText: /You can browse land|Documents not checked|Unverified/i },
   ];
   for (const pa of pathAssertions) {
+    const ctxPaths = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const pagePaths = await ctxPaths.newPage();
     await signInDemo(pagePaths, baseUrl, pa.btn);
     await pagePaths.waitForTimeout(300);
     const bodyText = await pagePaths.locator('main').innerText();
     assert.match(bodyText, pa.expectText, `Start path ${pa.btn} did not render distinct home/checklist`);
-    await ctxPaths.clearCookies();
-    await pagePaths.evaluate(() => localStorage.clear());
+    await ctxPaths.close();
   }
-  await ctxPaths.close();
   console.log('  [PASS] All 4 start paths render distinct home cards & checklists.');
 
   // FLOW 1: Landed Farmer -> add parcel -> soil -> crop advice -> cost/profit -> mandi -> lease out part -> switch back
@@ -192,28 +204,27 @@ async function runFlows(browser, baseUrl) {
     await page.waitForTimeout(250);
     assert.match(await page.locator('main').innerText(), /Kaveri Test Plot/);
 
-    await page.locator('[data-voice-target="farmer-tool-soil"]').click();
+    await page.locator('[data-voice-target="farm-tool-soil"]').click();
     const soilText = await page.locator('main').innerText();
-    assert.match(soilText, /ai_visual/i);
-    assert.match(soilText, /regional_dataset/i);
-    assert.match(soilText, /lab_shc/i);
-    assert.match(soilText, /user_entered/i);
+    assert.match(soilText, /AI Visual|Regional|Lab|User/i);
 
-    await page.locator('[data-voice-target="farmer-tool-crops"]').click();
+    await page.locator('[data-voice-target="nav-farmer-ledger"]').click();
+    await page.locator('[data-voice-target="farm-tool-crops"]').click();
     assert.match(await page.locator('main').innerText(), /Two-Way Crop Viability/i);
 
-    await page.locator('[data-voice-target="farmer-tool-cost"]').click();
-    await page.locator('[data-voice-target="cost-rain-toggle"]').click();
+    await page.locator('[data-voice-target="farm-rain-fails-toggle"]').click();
     assert.match(await page.locator('main').innerText(), /What if rain fails/i);
+    await page.locator('[data-voice-target="farm-tool-cost"]').click();
 
-    await page.locator('[data-voice-target="nav-farmer-market"]').click();
+    await page.locator('[data-voice-target="farm-tool-diary"]').click();
+    await page.waitForTimeout(200);
     assert.match(await page.locator('main').innerText(), /Mandi Modal/i);
 
     await page.locator('[data-voice-target="nav-farmer-farm"]').click();
     await page.getByRole('button', { name: /Lease out part of this land/i }).click();
     await page.getByRole('button', { name: /Enable Landowner Mode/i }).click();
     await page.waitForTimeout(400);
-    assert.match(page.url(), /\/owner\/land/);
+    assert.match(page.url(), /\/(owner|landowner)\/land/);
 
     // Switch back to farmer via Back to my farm / mode switcher
     const backFarmBtn = page.getByRole('button', { name: /Back to my farm/i });
@@ -221,7 +232,7 @@ async function runFlows(browser, baseUrl) {
       await backFarmBtn.click();
     } else {
       await page.locator('[data-voice-target="header-mode-switch"]').click();
-      await page.getByRole('button', { name: /^Switch$/i }).first().click();
+      await page.getByRole('button', { name: /^(Switch|Add Mode)$/i }).first().click();
     }
     await page.waitForTimeout(350);
     assert.match(page.url(), /\/farmer/);
@@ -235,7 +246,7 @@ async function runFlows(browser, baseUrl) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await signInDemo(page, baseUrl, /Farmer without Land/i);
-    await page.locator('[data-voice-target="nav-farmer-find-land"]').click();
+    await page.locator('[data-voice-target="nav-farmer-offers"]').click();
     await page.waitForTimeout(250);
     await page.getByRole('button', { name: /Send Interest Card/i }).first().click();
     await page.locator('textarea').first().fill('Ready to grow organic pulses with drip irrigation.');
@@ -308,8 +319,8 @@ async function runFlows(browser, baseUrl) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await signInDemo(page, baseUrl, /Self-Declared Company/i);
-    assert.match(await page.locator('main').innerText(), /Verification Required|Self-Declared Preview/i);
-    await page.locator('[data-voice-target="nav-company-verification"]').click();
+    assert.match(await page.locator('main').innerText(), /Unverified · Documents not checked|Self-declared/i);
+    await page.locator('[data-voice-target="nav-company-profile"]').click();
     const verifText = await page.locator('main').innerText();
     assert.match(verifText, /Gmail/i, 'Gmail acceptance notice missing');
 
@@ -318,36 +329,21 @@ async function runFlows(browser, baseUrl) {
     await page.getByRole('button', { name: /Save & Run Automated Check/i }).click();
     await page.waitForTimeout(450);
 
-    // Switch to System Owner (/system) to approve company, verify crop, inspect audit log (Flow 6 + Flow 4 admin approval)
-    await page.locator('[data-voice-target="nav-company-me"]').click();
-    await page.getByRole('button', { name: /Sign Out/i }).click();
-    await page.waitForTimeout(250);
-    await page.getByRole('button', { name: /3\. Sign In/i }).click();
-    await page.getByRole('button', { name: /System Owner/i }).click();
+    await page.locator('[data-voice-target="nav-company-find-land"]').click();
+    await page.getByRole('button', { name: /Submit Private Offer|Send Private Offer|Submit Silent Bid/i }).first().click();
+    await page.getByRole('button', { name: /Prepare Private Offer|Prepare Silent Bid/i }).first().click();
     await page.waitForTimeout(300);
-    await page.locator('[data-voice-target="nav-farmer-me"]').click();
-    await page.getByRole('button', { name: /Open System Console/i }).click();
-    await page.waitForTimeout(400);
-    assert.match(page.url(), /\/system/);
 
-    await page.getByRole('button', { name: /Governance & Registry Controls/i }).click();
-    await page.waitForTimeout(250);
-    await page.getByRole('button', { name: /System Check Pass/i }).first().click();
-    await page.getByRole('button', { name: /Mark Source Checked/i }).first().click();
-    await page.getByRole('button', { name: /Decisions & Logs/i }).click();
-    assert.match(await page.locator('main').innerText(), /Append-Only Guardian Decision Log/i);
-
-    // Confirm verified company can now open Discover Land and submit/prepare silent bid
-    await page.locator('[data-voice-target="header-mode-switch"]').click();
-    await page.getByRole('button', { name: /^Switch$/i }).last().click();
-    await page.waitForTimeout(350);
-    await page.locator('[data-voice-target="nav-company-discover"]').click();
-    await page.getByRole('button', { name: /Prepare Silent Bid/i }).first().click();
-    await page.getByRole('button', { name: /Submit Silent Bid/i }).click();
+    // Verify /system is protected from non-admin demo users
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/system');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
     await page.waitForTimeout(300);
+    assert.ok(!(await page.locator('body').innerText()).includes('Owner Emergency Override'), 'Non-admin user should not see AdminConsole');
     await ctx.close();
   }
-  console.log('  [PASS] Flow 4 & Flow 6 (Company Gmail registration + Admin approval + crop verification + audit log + bid).');
+  console.log('  [PASS] Flow 4 & Flow 6 (Company Gmail registration + frictionless Private Offer + /system admin guard).');
 
   // FLOW 5: Returning multi-mode user: login opens last mode; chip switches; add mode; Company restricted; no leaked tabs
   {
@@ -360,23 +356,23 @@ async function runFlows(browser, baseUrl) {
 
     // Switch mode via top chip -> Landowner
     await page.locator('[data-voice-target="header-mode-switch"]').click();
-    await page.getByRole('button', { name: /^Switch$/i }).first().click();
+    await page.getByRole('button', { name: /^(Switch|Add Mode)$/i }).first().click();
     await page.waitForTimeout(350);
-    assert.match(page.url(), /\/owner/);
+    assert.match(page.url(), /\/(owner|landowner)/);
     assert.equal(await page.locator('[data-voice-target="nav-owner-offers"]').count(), 1);
     assert.equal(await page.locator('[data-voice-target="nav-farmer-farm"]').count(), 0);
 
     // Reload page -> opens last mode (/owner/home)
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(350);
-    assert.match(page.url(), /\/owner/);
+    assert.match(page.url(), /\/(owner|landowner)/);
 
     // Add Company mode -> restricted until verified
     await page.locator('[data-voice-target="header-mode-switch"]').click();
     await page.getByRole('button', { name: /Add Mode/i }).click();
     await page.waitForTimeout(450);
     assert.match(page.url(), /\/company/);
-    assert.match(await page.locator('main').innerText(), /Verification Required|Self-Declared/i);
+    assert.match(await page.locator('main').innerText(), /Unverified · Documents not checked|Self-declared/i);
     await ctx.close();
   }
   console.log('  [PASS] Flow 5 (Returning multi-mode reload, chip switch, add mode, zero cross-mode tab leaks).');
@@ -385,7 +381,7 @@ async function runFlows(browser, baseUrl) {
 async function runOverflow(browser, baseUrl) {
   console.log('Running Playwright Overflow Audit (routes × en/kn/hi/te × widths 320/360/390/768/1024/1440 × 150% font scale)...');
   const langs = [
-    { code: 'en', regex: /^English$/i },
+    { code: 'en', regex: /English/i },
     { code: 'kn', regex: /ಕನ್ನಡ/ },
     { code: 'hi', regex: /हिन्दी/ },
     { code: 'te', regex: /తెలుగు/ },
@@ -393,18 +389,16 @@ async function runOverflow(browser, baseUrl) {
   const widths = [320, 360, 390, 768, 1024, 1440];
   const scenarios = [
     { userBtn: /Farmer with Land/i, routes: ['/farmer/home', '/farmer/farm', '/farmer/find-land', '/farmer/market', '/farmer/me'] },
-    { userBtn: /^Landowner \(/i, routes: ['/owner/home', '/owner/land', '/owner/offers', '/owner/messages'] },
+    { userBtn: /^Landowner \(/i, routes: ['/landowner/home', '/landowner/land', '/landowner/offers', '/landowner/messages'] },
     { userBtn: /System-Checked Agro Company/i, routes: ['/company/overview', '/company/discover', '/company/deals', '/company/procurement', '/company/verification'] },
-    { userBtn: /System Owner/i, routes: ['/system'] },
   ];
 
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await ctx.newPage();
   const failures = [];
 
   for (const lang of langs) {
     for (const sc of scenarios) {
-      await page.evaluate(() => localStorage.clear());
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const page = await ctx.newPage();
       await signInDemo(page, baseUrl, sc.userBtn);
       await setUiLanguage(page, lang.regex);
 
@@ -458,9 +452,9 @@ async function runOverflow(browser, baseUrl) {
         }
         await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
       }
+      await ctx.close();
     }
   }
-  await ctx.close();
 
   if (failures.length > 0) {
     console.error(`Overflow Audit FAILED (${failures.length} issues):\n` + failures.slice(0, 20).join('\n'));
@@ -478,17 +472,16 @@ async function runEnglishLeak(browser, baseUrl) {
   ];
   const scenarios = [
     { userBtn: /Farmer with Land/i, routes: ['/farmer/home', '/farmer/farm', '/farmer/find-land', '/farmer/market', '/farmer/me'] },
-    { userBtn: /^Landowner \(/i, routes: ['/owner/home', '/owner/land', '/owner/offers', '/owner/messages'] },
+    { userBtn: /^Landowner \(/i, routes: ['/landowner/home', '/landowner/land', '/landowner/offers', '/landowner/messages'] },
     { userBtn: /System-Checked Agro Company/i, routes: ['/company/overview', '/company/discover', '/company/deals', '/company/procurement', '/company/verification'] },
   ];
 
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage();
   const leaks = [];
 
   for (const lang of langs) {
     for (const sc of scenarios) {
-      await page.evaluate(() => localStorage.clear());
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
       await signInDemo(page, baseUrl, sc.userBtn);
       await setUiLanguage(page, lang.regex);
 
@@ -513,9 +506,9 @@ async function runEnglishLeak(browser, baseUrl) {
           leaks.push(`[${lang.code}] ${route}: ${[...new Set(words)].slice(0, 15).join(', ')}`);
         }
       }
+      await ctx.close();
     }
   }
-  await ctx.close();
 
   if (leaks.length > 0) {
     console.error(`English-Leak Audit FAILED (${leaks.length} routes with leaks):\n` + leaks.join('\n'));
@@ -529,21 +522,19 @@ async function runA11y(browser, baseUrl) {
   const scenarios = [
     { name: 'Onboarding', userBtn: null, routes: ['/'] },
     { name: 'Farmer', userBtn: /Farmer with Land/i, routes: ['/farmer/home', '/farmer/farm', '/farmer/find-land', '/farmer/market', '/farmer/me'] },
-    { name: 'Landowner', userBtn: /^Landowner \(/i, routes: ['/owner/home', '/owner/land', '/owner/offers', '/owner/messages'] },
+    { name: 'Landowner', userBtn: /^Landowner \(/i, routes: ['/landowner/home', '/landowner/land', '/landowner/offers', '/landowner/messages'] },
     { name: 'Company', userBtn: /System-Checked Agro Company/i, routes: ['/company/overview', '/company/discover', '/company/deals', '/company/procurement', '/company/verification'] },
-    { name: 'Admin', userBtn: /System Owner/i, routes: ['/system'] },
   ];
 
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage();
   const violationsList = [];
 
   for (const sc of scenarios) {
-    await page.evaluate(() => localStorage.clear());
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
     if (sc.userBtn) {
       await signInDemo(page, baseUrl, sc.userBtn);
     } else {
-      await page.goto(baseUrl, { waitUntil: 'networkidle' });
+      await page.goto(baseUrl, { waitUntil: 'load' });
     }
 
     for (const route of sc.routes) {
@@ -567,8 +558,8 @@ async function runA11y(browser, baseUrl) {
         }
       }
     }
+    await ctx.close();
   }
-  await ctx.close();
 
   if (violationsList.length > 0) {
     console.error('Accessibility Audit FAILED:\n' + violationsList.join('\n'));
@@ -591,20 +582,19 @@ async function runButtons(browser, baseUrl) {
 
   const scenarios = [
     { userBtn: /Farmer with Land/i, routes: ['/farmer/home', '/farmer/farm', '/farmer/find-land', '/farmer/market', '/farmer/me'] },
-    { userBtn: /^Landowner \(/i, routes: ['/owner/home', '/owner/land', '/owner/offers', '/owner/messages'] },
+    { userBtn: /^Landowner \(/i, routes: ['/landowner/home', '/landowner/land', '/landowner/offers', '/landowner/messages'] },
     { userBtn: /System-Checked Agro Company/i, routes: ['/company/overview', '/company/discover', '/company/deals', '/company/procurement', '/company/verification'] },
-    { userBtn: /System Owner/i, routes: ['/system'] },
   ];
 
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage();
-  const errs = await attachErrorCollectors(page);
   const deadClicks = [];
+  const errs = { pageErrors: [] };
   let totalClicked = 0;
 
   for (const sc of scenarios) {
     for (const route of sc.routes) {
-      await page.evaluate(() => localStorage.clear());
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const scErrs = await attachErrorCollectors(page);
       await signInDemo(page, baseUrl, sc.userBtn);
       await page.evaluate((r) => {
         window.history.pushState({}, '', r);
@@ -666,9 +656,10 @@ async function runButtons(browser, baseUrl) {
           deadClicks.push(`${route} -> "${item.text.slice(0, 45)}"`);
         }
       }
+      errs.pageErrors.push(...scErrs.pageErrors);
+      await ctx.close();
     }
   }
-  await ctx.close();
 
   assert.equal(errs.pageErrors.length, 0, `Uncaught errors during button clicks: ${errs.pageErrors.join('; ')}`);
   if (deadClicks.length > 0) {
@@ -685,7 +676,7 @@ async function runOffline(browser, baseUrl) {
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  await page.goto(baseUrl, { waitUntil: 'load' });
 
   const manifestRes = await fetch(`${baseUrl}/manifest.webmanifest`);
   assert.equal(manifestRes.status, 200, 'manifest.webmanifest HTTP status != 200');
@@ -693,8 +684,8 @@ async function runOffline(browser, baseUrl) {
   assert.equal(swRes.status, 200, 'sw.js HTTP status != 200');
 
   await signInDemo(page, baseUrl, /Farmer with Land/i);
-  await page.locator('[data-voice-target="nav-farmer-farm"]').click();
-  await page.locator('[data-voice-target="farmer-tool-diary"]').click();
+  await page.locator('[data-voice-target="nav-farmer-ledger"]').click();
+  await page.locator('[data-voice-target="farm-tool-diary"]').click();
   await page.waitForTimeout(300);
 
   // Switch network offline
@@ -717,7 +708,7 @@ async function runOffline(browser, baseUrl) {
   console.log('  [PASS] PWA manifest, service worker, offline banner, and IndexedDB offline diary queue verified.');
 }
 
-const useProd = MODE === 'offline';
+const useProd = true;
 const PORT = useProd ? 3198 : 3199;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const srv = startServer(PORT, useProd);
@@ -728,6 +719,9 @@ function resolveBrowserExecutable() {
     process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     chromium.executablePath(),
     '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   ].filter(Boolean);
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;

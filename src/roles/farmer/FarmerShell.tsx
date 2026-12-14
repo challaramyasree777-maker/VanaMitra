@@ -31,7 +31,7 @@ export const FarmerShell: React.FC = () => {
   );
 
   return (
-    <div data-role-shell="farmer" className="min-h-screen bg-[#F5F9F4] text-[#1A2419] flex flex-col">
+    <div data-role-shell="farmer" className="min-h-screen overflow-x-hidden bg-[#F5F9F4] text-[#1A2419] flex flex-col">
       <RoleHeader roleTheme="farmer" />
 
       <div className="mx-auto w-full max-w-7xl px-3 sm:px-5 pt-4 flex-1">

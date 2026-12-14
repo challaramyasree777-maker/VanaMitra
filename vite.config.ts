@@ -97,6 +97,23 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('firebase')) return 'vendor-firebase';
+              if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+              if (id.includes('leaflet')) return 'vendor-leaflet';
+              if (id.includes('i18next')) return 'vendor-i18n';
+              if (id.includes('lucide-react')) return 'vendor-icons';
+              if (id.includes('react')) return 'vendor-react';
+            }
+            if (id.includes('/src/i18n/locales/')) return 'locales';
+          },
+        },
+      },
+    },
     server: {
       hmr: false,
       watch: null,

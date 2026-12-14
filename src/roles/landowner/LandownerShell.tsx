@@ -34,7 +34,7 @@ export const LandownerShell: React.FC = () => {
   return (
     <div
       data-role-shell="landowner"
-      className="min-h-screen bg-[#F4FAFA] text-[#1A2419] flex flex-col"
+      className="min-h-screen overflow-x-hidden bg-[#F4FAFA] text-[#1A2419] flex flex-col"
     >
       <RoleHeader roleTheme="landowner" />
 

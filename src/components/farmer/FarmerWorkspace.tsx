@@ -835,7 +835,7 @@ export const FarmerWorkspace: React.FC = () => {
                 onClick={() => navigate('/farmer/farm?tool=soil')}
               >
                 <Camera className="w-4 h-4 shrink-0 text-[#1B5E20]" />
-                <span className="truncate">{t('farmer.toolSoil')}</span>
+                <span className="leading-snug break-words">{t('farmer.toolSoil')}</span>
               </Button>
               <Button
                 size="compact"
@@ -846,7 +846,7 @@ export const FarmerWorkspace: React.FC = () => {
                 }}
               >
                 <CloudRain className="w-4 h-4 shrink-0 text-[#1E88E5]" />
-                <span className="truncate">{t('todayWeather')}</span>
+                <span className="leading-snug break-words">{t('todayWeather')}</span>
               </Button>
               <Button
                 size="compact"
@@ -855,7 +855,7 @@ export const FarmerWorkspace: React.FC = () => {
                 onClick={() => navigate('/farmer/ledger?tab=books')}
               >
                 <TrendingUp className="w-4 h-4 shrink-0 text-[#1B5E20]" />
-                <span className="truncate">{t('mandiPrices')}</span>
+                <span className="leading-snug break-words">{t('mandiPrices')}</span>
               </Button>
               <Button
                 size="compact"
@@ -864,7 +864,7 @@ export const FarmerWorkspace: React.FC = () => {
                 onClick={() => navigate('/farmer/farm?tool=health')}
               >
                 <ShieldCheck className="w-4 h-4 shrink-0 text-[#C62828]" />
-                <span className="truncate">{t('farmer.toolHealth')}</span>
+                <span className="leading-snug break-words">{t('farmer.toolHealth')}</span>
               </Button>
               <Button
                 size="compact"
@@ -873,7 +873,7 @@ export const FarmerWorkspace: React.FC = () => {
                 onClick={() => navigate('/farmer/farm?tool=phase3')}
               >
                 <Compass className="w-4 h-4 shrink-0 text-[#1E88E5]" />
-                <span className="truncate">{t('farmer.toolPhase3')}</span>
+                <span className="leading-snug break-words">{t('farmer.toolPhase3')}</span>
               </Button>
               <Button
                 size="compact"
@@ -882,7 +882,7 @@ export const FarmerWorkspace: React.FC = () => {
                 onClick={() => navigate('/farmer/farm?tool=schemes')}
               >
                 <Landmark className="w-4 h-4 shrink-0 text-[#9A6700]" />
-                <span className="truncate">{t('farmer.toolSchemes')}</span>
+                <span className="leading-snug break-words">{t('farmer.toolSchemes')}</span>
               </Button>
             </div>
           </Card>
@@ -2341,7 +2341,7 @@ export const FarmerWorkspace: React.FC = () => {
                       </Field>
                     </div>
 
-                    <div className="h-64 w-full min-w-0 rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] p-3">
+                    <div data-allow-x-scroll="true" className="h-64 w-full min-w-0 overflow-hidden rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] p-3">
                       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                         <BarChart data={scenarioChartData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#E2DFD5" />
@@ -2580,7 +2580,7 @@ export const FarmerWorkspace: React.FC = () => {
                       </span>
                     </div>
                     {diaryAnalyticsData.length > 0 && (
-                      <div className="h-48 w-full min-w-0 rounded-xl border border-[#E2DFD5] bg-white p-2">
+                      <div data-allow-x-scroll="true" className="h-48 w-full min-w-0 overflow-hidden rounded-xl border border-[#E2DFD5] bg-white p-2">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                           <BarChart data={diaryAnalyticsData}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#E2DFD5" />

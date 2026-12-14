@@ -111,7 +111,7 @@ export const VoiceCopilotDrawer: React.FC = () => {
       <button
         type="button"
         data-voice-target="voice-mic-fab"
-        aria-label={t('voice.fabAria')}
+        title={t('voice.fabAria')}
         onClick={() => voice.setDrawerOpen(true)}
         className={`fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[1050] inline-flex min-h-[52px] items-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-lg transition cursor-pointer ${
           isLiveActive

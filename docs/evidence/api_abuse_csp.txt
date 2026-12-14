@@ -1,0 +1,7 @@
+GET /api/health -> 200
+CSP Header -> default-src 'self';base-uri 'self';font-src 'self' data:;form-action 'self';frame-ancestors 'none';img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.googleusercontent.com;object-src 'none';script-src 'self' https://www.google.com https://www.gstatic.com https://apis.google.com;script-src-attr 'none';style-src 'self' 'unsafe-inline';upgrade-insecure-requests;connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.open-meteo.com https://rest.isric.org https://overpass-api.de wss:;frame-src 'self' https://*.firebaseapp.com https://www.google.com;media-src 'self' blob: data:;worker-src 'self' blob:
+X-Content-Type-Options -> nosniff
+UNAUTH POST /api/phase3/sentinel-ndvi -> 404
+UNAUTH POST /api/governance/ai-kill-switch -> 401
+UNAUTH POST /api/ai/soil -> 404
+UNAUTH POST /api/ai/crop-disease -> 404

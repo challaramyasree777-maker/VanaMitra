@@ -128,7 +128,7 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
                 type="button"
                 data-voice-target="header-mode-switch"
                 onClick={() => setModeSheetOpen(true)}
-                aria-label={t('switchRole.buttonAria', {
+                title={t('switchRole.buttonAria', {
                   defaultValue: 'Switch role',
                 })}
                 className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer shadow-sm ${theme.badgeBg} ${theme.badgeText}`}
@@ -165,7 +165,7 @@ export const RoleHeader: React.FC<{ roleTheme: ShellThemeRole }> = ({ roleTheme 
               type="button"
               data-voice-target="header-lang-select"
               onClick={() => setLangSheetOpen(true)}
-              aria-label={t('shell.changeLanguageAria')}
+              title={t('shell.changeLanguageAria')}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2DFD5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1A2419] hover:border-[#1B5E20] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Globe className="w-4 h-4 shrink-0 text-[#1B5E20]" />
