@@ -1552,9 +1552,25 @@ app.post('/api/trust/compute', verifyFirebaseBearer, (req, res) => {
   res.json(sanitizeForDatabase(signal));
 });
 
+app.get('/api/schemes', (_req, res) => {
+  res.json({
+    schemes: guardianStore.schemes,
+    mspTable: guardianStore.mspTable,
+    checkedAt: new Date().toISOString(),
+  });
+});
+
 async function startServer() {
   await Promise.all([initializeAiModels(), initSharedStore()]);
   await Promise.all([hydrateAiBudgetGuard(), guardianStore.hydrateFromStore()]);
+
+  // Refresh schemes & MSP freshness on boot (non-blocking) and every 12 hours
+  const refreshSchemesSafe = () => {
+    if (!process.env.GEMINI_API_KEY) return;
+    verifySchemesAndMspWithSearchGrounding(guardianStore.schemes, guardianStore.mspTable).catch(() => {});
+  };
+  setTimeout(refreshSchemesSafe, 5000);
+  setInterval(refreshSchemesSafe, 12 * 60 * 60 * 1000).unref();
 
   const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
   const httpServer = http.createServer(app);

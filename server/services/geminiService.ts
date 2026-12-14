@@ -1,5 +1,11 @@
 import { FunctionDeclaration, GenerateContentResponse, GoogleGenAI, Modality, Type } from '@google/genai';
 import { getAiModelConfig } from '../config/aiModels';
+import {
+  analyzeSoilWithGroqVision,
+  isGroqConfigured,
+  runGroqVoiceTurn,
+  transcribeAudioWithGroq,
+} from './groqVoiceFallback';
 import { sanitizePromptInput } from '../../src/domain/validators';
 import {
   DEMO_MANDI_PRICES,
@@ -437,6 +443,10 @@ export async function analyzeSoilImageWithGemini(
 ) {
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      const groqOut = await analyzeSoilWithGroqVision(imageBase64, mimeType, mode, language);
+      return { parsed: groqOut.result, modelUsed: groqOut.modelUsed };
+    }
     throw new Error('GEMINI_API_KEY_NOT_CONFIGURED');
   }
 
@@ -516,6 +526,14 @@ export async function analyzeSoilImageWithGemini(
   });
 
   if (!validated.ok) {
+    if (isGroqConfigured()) {
+      try {
+        const groqOut = await analyzeSoilWithGroqVision(imageBase64, mimeType, mode, targetLang);
+        return { parsed: groqOut.result, modelUsed: groqOut.modelUsed };
+      } catch {
+        // fall through
+      }
+    }
     throw new Error('AI_SCRIPT_VALIDATION_FAILED');
   }
   return validated.data;
@@ -939,6 +957,9 @@ export async function transcribeAudioWithGemini(
 ): Promise<{ transcript: string; modelUsed: string }> {
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      return transcribeAudioWithGroq(audioBase64, mimeType, language);
+    }
     throw new Error('GEMINI_API_KEY_NOT_CONFIGURED');
   }
   const targetLang = normalizeTargetLang(language);
@@ -965,22 +986,29 @@ export async function transcribeAudioWithGemini(
     };
   } catch (err) {
     console.warn('[STT] sttModel failed, falling back to fallbackLadder:', err instanceof Error ? err.message : err);
-    const { response, modelUsed } = await generateContentWithFallback((model) => ({
-      model,
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { inlineData: { mimeType, data: audioBase64 } },
-            { text: prompt },
-          ],
-        },
-      ],
-    }));
-    return {
-      transcript: (response.text || '').trim(),
-      modelUsed,
-    };
+    try {
+      const { response, modelUsed } = await generateContentWithFallback((model) => ({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { inlineData: { mimeType, data: audioBase64 } },
+              { text: prompt },
+            ],
+          },
+        ],
+      }));
+      return {
+        transcript: (response.text || '').trim(),
+        modelUsed,
+      };
+    } catch (geminiErr) {
+      if (isGroqConfigured()) {
+        return transcribeAudioWithGroq(audioBase64, mimeType, language);
+      }
+      throw geminiErr;
+    }
   }
 }
 
@@ -1557,6 +1585,7 @@ When you need to navigate or run an action, call perform_action / switch_mode / 
   let replyText = '';
   let lastModelUsed = '';
 
+  try {
   for (let step = 0; step < 4; step++) {
     const { response, modelUsed } = await generateContentWithFallback((model) => ({
       model,
@@ -1615,6 +1644,21 @@ When you need to navigate or run an action, call perform_action / switch_mode / 
     });
 
     contents.push({ role: 'user', parts: responseParts });
+  }
+  } catch (geminiErr) {
+    if (isGroqConfigured()) {
+      console.warn('[VoiceTurn] Gemini failed, falling back to Groq:', geminiErr instanceof Error ? geminiErr.message : geminiErr);
+      return runGroqVoiceTurn({
+        text: safeText || undefined,
+        audioBase64: params.audioBase64,
+        mimeType: params.mimeType,
+        language: targetLang,
+        systemInstruction,
+        contextSnapshot: params.contextSnapshot,
+        history: params.history,
+      });
+    }
+    throw geminiErr;
   }
 
   const switchedLang = collectedCalls.some((c) => c.name === 'set_ui_language');

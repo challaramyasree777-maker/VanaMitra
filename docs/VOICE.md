@@ -2,8 +2,9 @@
 
 ## 1. Transport Ladder (Automatic Fallback)
 1. **Gemini Live Ephemeral Token (`live`)**: Minting via `POST /api/voice/live-token` (or authenticated WebSocket proxy) for streaming bidirectional audio with native multi-language auto-detection.
-2. **Push-to-Talk Gemini Turn (`push_to_talk` / `/api/voice/turn`)**: Captures audio or typed text and executes `runVoiceTurnFallback` with Gemini STT (`transcribeAudioWithGemini`) + function calling + TTS (`generateTtsAudio`).
-3. **Browser Web Speech / Offline Deterministic Grid (`typed` / `offline_grid`)**: Uses `src/voice/search.ts` (`searchActions`, `evaluateStaticAvailability`, `matchesSpokenConfirmation`) and optional browser `SpeechRecognition`/`speechSynthesis` when offline or when API caps are reached.
+2. **Push-to-Talk Gemini / Groq Turn (`push_to_talk` / `/api/voice/turn`)**: Captures audio or typed text and executes `runVoiceTurnFallback` with Gemini STT + function calling + TTS, automatically falling back to **Groq** (`whisper-large-v3-turbo` + `llama-3.3-70b-versatile`) when `GROQ_API_KEY` is set and Gemini is unavailable or rate-limited.
+3. **Browser Web Speech (`SpeechRecognition` + `speechSynthesis`)**: When offline, unauthenticated, or when server voice turns fail, Chrome/Android `SpeechRecognition` captures speech locally in the selected language, routes through `runDeterministicFallback()`, and speaks via `speechSynthesis`.
+4. **Offline Deterministic Grid (`offline_grid`)**: Instant zero-network command matching via `src/voice/search.ts` (`searchActions`, `evaluateStaticAvailability`, `matchesSpokenConfirmation`).
 - Active transport is stored in `sessionStorage` (`vanamitra_voice_transport`) and surfaced in the System Console (`/system`).
 
 ## 2. Per-Utterance Language & Code-Mix Detection

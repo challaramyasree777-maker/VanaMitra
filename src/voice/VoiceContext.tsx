@@ -1709,9 +1709,59 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void startLiveSessionInternal();
   }, [app.isOnline, micConsentGranted, startLiveSessionInternal]);
 
+  const startBrowserSpeechRecognition = useCallback((): boolean => {
+    if (typeof window === 'undefined') return false;
+    const SpeechRecCtor =
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+    if (!SpeechRecCtor) return false;
+    try {
+      const rec = new SpeechRecCtor() as {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((ev: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      const langEntry = SUPPORTED_LANGUAGES.find((l) => l.code === app.language);
+      rec.lang = langEntry?.speechLocale || 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setPttListening(true);
+      setCopilotState('listening');
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript?.trim() || '';
+        setPttListening(false);
+        setCopilotState('idle');
+        if (transcript) {
+          setHeardText(transcript);
+          void runDeterministicFallback(transcript);
+        }
+      };
+      rec.onerror = () => {
+        setPttListening(false);
+        setCopilotState('idle');
+        setRuntimeMode('offline_grid');
+      };
+      rec.onend = () => {
+        setPttListening(false);
+        setCopilotState('idle');
+      };
+      rec.start();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [app.language, runDeterministicFallback]);
+
   const startPushToTalk = useCallback(() => {
     if (!app.isOnline || !app.user) {
-      setRuntimeMode('offline_grid');
+      if (!startBrowserSpeechRecognition()) {
+        setRuntimeMode('offline_grid');
+      }
       return;
     }
     setErrorBanner(null);
@@ -1771,7 +1821,10 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               setErrorBanner(t('errors.VOICE_TURN_FAILED'));
             }
           } catch {
-            setErrorBanner(t('errors.VOICE_TURN_FAILED'));
+            if (!startBrowserSpeechRecognition()) {
+              setErrorBanner(t('errors.VOICE_TURN_FAILED'));
+              setRuntimeMode('offline_grid');
+            }
           } finally {
             setCopilotState('idle');
           }
