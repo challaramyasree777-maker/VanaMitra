@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "ಇನ್ನೂ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ (5 ಹೋಲಿಕೆ ಪ್ರಸ್ತಾಪಗಳಲ್ಲಿ {{count}} ಮಾತ್ರ ಇವೆ).",
     "inAppOffersSource": "ಆ್ಯಪ್ ಒಳಗಿನ ಹೋಲಿಕೆ ಪ್ರಸ್ತಾಪಗಳು",
     "comparableCountLabel": "{{count}} ಆ್ಯಪ್ ಪ್ರಸ್ತಾಪಗಳಿಂದ",
-    "unverifiedCheckDetails": "ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ವಿವರ ಹಂಚುವ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ"
+    "unverifiedCheckDetails": "ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ವಿವರ ಹಂಚುವ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ",
+    "putLandOnOfferBtn": "ನನ್ನ ಭೂಮಿಯನ್ನು ಆಫರ್‌ಗೆ ಇಡಿ",
+    "wizardTitle": "ನನ್ನ ಭೂಮಿಯನ್ನು ಆಫರ್‌ಗೆ ಇಡಿ (5 ಹಂತಗಳು)",
+    "wizardStepLabel": "ಹಂತ {{step}} / 5",
+    "wizardNext": "ಮುಂದೆ",
+    "wizardBack": "ಹಿಂದೆ",
+    "wizardPublish": "ಭೂಮಿ ಆಫರ್ ಪ್ರಕಟಿಸಿ",
+    "exactVsApproxTitle": "ನಿಖರ vs ~3 ಕಿ.ಮೀ ಗೌಪ್ಯತೆ ಮುನ್ನೋಟ",
+    "exactPreviewTitle": "ನೀವು ನೋಡುವುದು (ಖಾಸಗಿ)",
+    "approxPreviewTitle": "ಕಂಪನಿಗಳು ನೋಡುವುದು (~3 ಕಿ.ಮೀ)",
+    "approxHiddenHint": "ನೀವು ಒಪ್ಪಿಕೊಳ್ಳುವವರೆಗೆ ನಿಖರ GPS, ಸರ್ವೆ ನಂಬರ್ ಮತ್ತು ಫೋನ್ ಮರೆಮಾಡಲಾಗುತ್ತದೆ.",
+    "photosTitle": "ಭೂಮಿ ಫೋಟೋಗಳು (ಗರಿಷ್ಠ 8 · <300 KB · GPS/EXIF ತೆಗೆಯಲಾಗಿದೆ)",
+    "addPhotoBtn": "ಫೋಟೋ ಸೇರಿಸಿ",
+    "photoLimitMsg": "ಗರಿಷ್ಠ 8 ಫೋಟೋಗಳಿಗೆ ಮಾತ್ರ ಅವಕಾಶವಿದೆ."
   },
   "company": {
     "portalChip": "ಕೃಷಿ ಉದ್ಯಮ ಕಾರ್ಯಸ್ಥಳ",

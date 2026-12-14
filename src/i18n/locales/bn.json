@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "এখনও পর্যাপ্ত তথ্য নেই (৫টি তুলনীয় প্রস্তাবের মধ্যে {{count}}টি রয়েছে)।",
     "inAppOffersSource": "অ্যাপ-মধ্যস্থ তুলনীয় প্রস্তাব",
     "comparableCountLabel": "{{count}}টি অ্যাপ প্রস্তাব থেকে",
-    "unverifiedCheckDetails": "যাচাই করা হয়নি। বিবরণ দেওয়ার আগে পরীক্ষা করুন"
+    "unverifiedCheckDetails": "যাচাই করা হয়নি। বিবরণ দেওয়ার আগে পরীক্ষা করুন",
+    "putLandOnOfferBtn": "আমার জমি অফারে দিন",
+    "wizardTitle": "আমার জমি অফারে দিন (৫ ধাপ)",
+    "wizardStepLabel": "ধাপ {{step}} / 5",
+    "wizardNext": "পরবর্তী",
+    "wizardBack": "পেছনে",
+    "wizardPublish": "জমির অফার প্রকাশ করুন",
+    "exactVsApproxTitle": "সঠিক বনাম ~৩ কিমি গোপনীয়তা প্রিভিউ",
+    "exactPreviewTitle": "আপনি যা দেখেন (ব্যক্তিগত ভল্ট)",
+    "approxPreviewTitle": "কোম্পানি যা দেখে (~৩ কিমি)",
+    "approxHiddenHint": "আপনি গ্রহণ না করা পর্যন্ত সঠিক GPS, সার্ভে নম্বর ও ফোন লুকানো থাকে।",
+    "photosTitle": "জমির ছবি (সর্বোচ্চ ৮ · <300 KB · GPS/EXIF সরানো হয়েছে)",
+    "addPhotoBtn": "ছবি যোগ করুন",
+    "photoLimitMsg": "সর্বোচ্চ ৮টি ছবি অনুমোদিত।"
   },
   "company": {
     "portalChip": "কৃষি-ব্যবসা কর্মক্ষেত্র",

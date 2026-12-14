@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "இன்னும் போதுமான தரவு இல்லை (5 ஒப்பீட்டு சலுகைகளில் {{count}} மட்டுமே உள்ளன).",
     "inAppOffersSource": "செயலியில் உள்ள ஒப்பீட்டு சலுகைகள்",
     "comparableCountLabel": "{{count}} செயலி சலுகைகளிலிருந்து",
-    "unverifiedCheckDetails": "சரிபார்க்கப்படவில்லை. விவரங்களைப் பகிரும் முன் சரிபார்க்கவும்"
+    "unverifiedCheckDetails": "சரிபார்க்கப்படவில்லை. விவரங்களைப் பகிரும் முன் சரிபார்க்கவும்",
+    "putLandOnOfferBtn": "என் நிலத்தை சலுகையில் வைக்கவும்",
+    "wizardTitle": "என் நிலத்தை சலுகையில் வைக்கவும் (5 படிகள்)",
+    "wizardStepLabel": "படி {{step}} / 5",
+    "wizardNext": "அடுத்து",
+    "wizardBack": "பின்",
+    "wizardPublish": "நில சலுகையை வெளியிடு",
+    "exactVsApproxTitle": "துல்லிய vs ~3 கி.மீ தனியுரிமை முன்னோட்டம்",
+    "exactPreviewTitle": "நீங்கள் பார்ப்பது (தனிப்பட்ட பெட்டகம்)",
+    "approxPreviewTitle": "நிறுவனங்கள் பார்ப்பது (~3 கி.மீ)",
+    "approxHiddenHint": "நீங்கள் ஏற்கும் வரை துல்லிய GPS, சர்வே எண் & தொலைபேசி மறைந்திருக்கும்.",
+    "photosTitle": "நிலப் படங்கள் (அதிகபட்சம் 8 · <300 KB · GPS/EXIF நீக்கப்பட்டது)",
+    "addPhotoBtn": "படம் சேர்",
+    "photoLimitMsg": "அதிகபட்சம் 8 படங்கள் மட்டுமே அனுமதிக்கப்படும்."
   },
   "company": {
     "portalChip": "வேளாண் நிறுவனப் பணியிடம்",

@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "ఇంకా తగినంత డేటా లేదు (5 పోల్చదగిన ఆఫర్లలో {{count}} మాత్రమే ఉన్నాయి).",
     "inAppOffersSource": "యాప్‌లోని పోల్చదగిన ఆఫర్లు",
     "comparableCountLabel": "{{count}} యాప్ ఆఫర్ల నుండి",
-    "unverifiedCheckDetails": "ధృవీకరించబడలేదు. వివరాలు పంచే ముందు తనిఖీ చేయండి"
+    "unverifiedCheckDetails": "ధృవీకరించబడలేదు. వివరాలు పంచే ముందు తనిఖీ చేయండి",
+    "putLandOnOfferBtn": "నా భూమిని ఆఫర్‌పై ఉంచండి",
+    "wizardTitle": "నా భూమిని ఆఫర్‌పై ఉంచండి (5 దశలు)",
+    "wizardStepLabel": "దశ {{step}} / 5",
+    "wizardNext": "తర్వాత",
+    "wizardBack": "వెనుకకు",
+    "wizardPublish": "భూమి ఆఫర్ ప్రచురించండి",
+    "exactVsApproxTitle": "ఖచ్చితమైన vs ~3 కి.మీ గోప్యతా ప్రివ్యూ",
+    "exactPreviewTitle": "మీరు చూసేది (ప్రైవేట్ వాల్ట్)",
+    "approxPreviewTitle": "కంపెనీలు చూసేది (~3 కి.మీ)",
+    "approxHiddenHint": "మీరు అంగీకరించే వరకు ఖచ్చితమైన GPS, సర్వే నంబర్ & ఫోన్ దాచబడతాయి.",
+    "photosTitle": "భూమి ఫోటోలు (గరిష్టం 8 · <300 KB · GPS/EXIF తొలగించబడింది)",
+    "addPhotoBtn": "ఫోటో జోడించండి",
+    "photoLimitMsg": "గరిష్టంగా 8 ఫోటోలు మాత్రమే అనుమతించబడతాయి."
   },
   "company": {
     "portalChip": "వ్యవసాయ సంస్థ వర్క్‌స్పేస్",

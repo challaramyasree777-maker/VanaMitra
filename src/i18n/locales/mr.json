@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "अजून पुरेसा डेटा नाही (5 तुलनात्मक प्रस्तावांपैकी {{count}} उपलब्ध).",
     "inAppOffersSource": "अॅपमधील तुलनात्मक प्रस्ताव",
     "comparableCountLabel": "{{count}} अॅप प्रस्तावांमधून",
-    "unverifiedCheckDetails": "पडताळलेले नाही. तपशील शेअर करण्यापूर्वी तपासा"
+    "unverifiedCheckDetails": "पडताळलेले नाही. तपशील शेअर करण्यापूर्वी तपासा",
+    "putLandOnOfferBtn": "माझी जमीन ऑफरवर ठेवा",
+    "wizardTitle": "माझी जमीन ऑफरवर ठेवा (5 टप्पे)",
+    "wizardStepLabel": "टप्पा {{step}} / 5",
+    "wizardNext": "पुढे",
+    "wizardBack": "मागे",
+    "wizardPublish": "जमीन ऑफर प्रकाशित करा",
+    "exactVsApproxTitle": "अचूक विरुद्ध ~3 किमी गोपनीयता पूर्वावलोकन",
+    "exactPreviewTitle": "तुम्ही जे पाहता (खाजगी वॉल्ट)",
+    "approxPreviewTitle": "कंपन्या जे पाहतात (~3 किमी)",
+    "approxHiddenHint": "तुम्ही स्वीकारेपर्यंत अचूक GPS, सर्व्हे नंबर व फोन लपवलेले राहतात.",
+    "photosTitle": "जमिनीचे फोटो (कमाल 8 · <300 KB · GPS/EXIF काढले)",
+    "addPhotoBtn": "फोटो जोडा",
+    "photoLimitMsg": "कमाल 8 फोटोंना परवानगी आहे."
   },
   "company": {
     "portalChip": "कृषी उद्योग कार्यक्षेत्र",

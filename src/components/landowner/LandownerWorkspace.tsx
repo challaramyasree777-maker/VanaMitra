@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   Download,
   Eye,
@@ -12,10 +13,12 @@ import {
   Landmark,
   Languages,
   Lock,
+  MapPin,
   Scale,
   ShieldAlert,
   Sparkles,
   Sprout,
+  Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LandAuditReport, LandBid, ParcelVisibility } from '../../domain/types';
@@ -27,6 +30,7 @@ import { useRegisterAction } from '../../voice/VoiceContext';
 import { TrafficLightStatus } from '../common/AgronomyVisuals';
 import { LeafletParcelMap } from '../common/LeafletParcelMap';
 import { TransparencyAppealSheet } from '../common/TransparencyAppealSheet';
+import { LandOfferWizard, compressStripExifPhoto } from './LandOfferWizard';
 import { DataBadge } from '../../shared/DataBadge';
 import { Button, Card, Chip, EmptyState, Field, INPUT_CLASS, Sheet, Stat } from '../ui';
 
@@ -43,6 +47,7 @@ export const LandownerWorkspace: React.FC = () => {
     privateParcels,
     selectedParcelId,
     setSelectedParcelId,
+    addParcel,
     updateParcelVisibility,
     visibilityLogs,
     fromFarmReturnBanner,
@@ -92,6 +97,8 @@ export const LandownerWorkspace: React.FC = () => {
   const [virtualPoolingOptIn, setVirtualPoolingOptIn] = useState(false);
   const [riskModalBid, setRiskModalBid] = useState<LandBid | null>(null);
   const [riskAckChecked, setRiskAckChecked] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [parcelPhotos, setParcelPhotos] = useState<Record<string, string[]>>({});
   const [whyTarget, setWhyTarget] = useState<{
     targetType: 'company' | 'parcel' | 'land_interest' | 'message' | 'deal';
     targetId: string;
@@ -639,6 +646,13 @@ export const LandownerWorkspace: React.FC = () => {
                     </select>
                     <Button
                       size="compact"
+                      onClick={() => setWizardOpen(true)}
+                    >
+                      <Landmark className="w-4 h-4 shrink-0" />
+                      <span>{t('landowner.putLandOnOfferBtn')}</span>
+                    </Button>
+                    <Button
+                      size="compact"
                       variant="secondary"
                       data-voice-target="owner-add-parcel-btn"
                       onClick={() => farmOwnedParcelMyself(activeParcel.id)}
@@ -771,6 +785,87 @@ export const LandownerWorkspace: React.FC = () => {
                         .join(' · ')}
                     </div>
                   )}
+
+                  {/* Side-by-side Exact vs ~3 km Preview */}
+                  <div className="border-t border-[#E2DFD5] pt-4 space-y-2.5">
+                    <div className="text-xs font-bold text-[#1A2419]">{t('landowner.exactVsApproxTitle')}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <Card variant="tint" padding="sm" className="space-y-1">
+                        <div className="font-bold text-[#1B5E20] flex items-center gap-1">
+                          <Lock className="w-3.5 h-3.5" />
+                          {t('landowner.exactPreviewTitle')}
+                        </div>
+                        <div>{activeParcel.name} · {activeParcel.areaAcres} {t('common.acres')}</div>
+                        <div>{t('landowner.surveyPrefix')} {privateDetail?.surveyNumber || t('landowner.surveyProtected')}</div>
+                        <div className="tabular-nums">
+                          {privateDetail
+                            ? `${privateDetail.exactLat.toFixed(4)}, ${privateDetail.exactLng.toFixed(4)}`
+                            : t('landowner.gpsMasked')}
+                        </div>
+                      </Card>
+                      <Card padding="sm" className="space-y-1">
+                        <div className="font-bold text-[#1E3A5F] flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" />
+                          {t('landowner.approxPreviewTitle')}
+                        </div>
+                        <div>{activeParcel.district} · {activeParcel.areaAcres} {t('common.acres')}</div>
+                        <div className="tabular-nums">
+                          ~3 km: {activeParcel.approxLat.toFixed(2)}, {activeParcel.approxLng.toFixed(2)}
+                        </div>
+                        <div className="text-[11px] text-[#526050]">{t('landowner.approxHiddenHint')}</div>
+                      </Card>
+                    </div>
+                  </div>
+
+                  {/* 8-photo <300 KB EXIF-stripped gallery */}
+                  <div className="border-t border-[#E2DFD5] pt-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#1A2419]">{t('landowner.photosTitle')}</span>
+                      <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1B5E20] bg-[#FAF6EC] px-3 py-1.5 text-xs font-bold text-[#1B5E20] cursor-pointer">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>{t('landowner.addPhotoBtn')}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={async (e) => {
+                            const files = e.target.files;
+                            if (!files) return;
+                            const existing = parcelPhotos[activeParcel.id] || [];
+                            const next = [...existing];
+                            for (const f of Array.from(files)) {
+                              if (next.length >= 8) break;
+                              next.push(await compressStripExifPhoto(f));
+                            }
+                            setParcelPhotos((prev) => ({ ...prev, [activeParcel.id]: next.slice(0, 8) }));
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    {(parcelPhotos[activeParcel.id] || []).length > 0 && (
+                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                        {(parcelPhotos[activeParcel.id] || []).map((src, idx) => (
+                          <div key={idx} className="relative rounded-xl overflow-hidden border border-[#E2DFD5] aspect-square">
+                            <img src={src} alt={`Parcel ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setParcelPhotos((prev) => ({
+                                  ...prev,
+                                  [activeParcel.id]: (prev[activeParcel.id] || []).filter((_, i) => i !== idx),
+                                }))
+                              }
+                              aria-label={t('common.remove', { defaultValue: 'Remove' })}
+                              className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </Card>
               )}
 
@@ -1607,6 +1702,37 @@ export const LandownerWorkspace: React.FC = () => {
           targetLabel={whyTarget.targetLabel}
         />
       )}
+
+      <LandOfferWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        ownerId={user?.uid || 'demo-owner'}
+        ownerUid={user?.uid || 'demo-owner'}
+        defaultState={activeParcel?.state || 'Karnataka'}
+        defaultDistrict={activeParcel?.district || 'Mandya'}
+        onPublish={(parcel, photos, surveyNum) => {
+          void addParcel({
+            name: parcel.name,
+            state: parcel.state,
+            district: parcel.district,
+            taluk: parcel.taluk || parcel.district,
+            village: parcel.district,
+            areaAcres: parcel.areaAcres,
+            lat: parcel.approxLat,
+            lng: parcel.approxLng,
+            soilType: parcel.soilType,
+            waterSource: parcel.waterSource,
+            irrigationType: parcel.irrigationType,
+            ownershipStatus: 'owned',
+            currentCrop: parcel.currentCrop,
+            roadAccess: parcel.roadAccess,
+            surveyNumber: surveyNum || 'Protected',
+          });
+          if (photos.length > 0) {
+            setParcelPhotos((prev) => ({ ...prev, [parcel.id]: photos }));
+          }
+        }}
+      />
     </div>
   );
 };

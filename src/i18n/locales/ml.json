@@ -943,7 +943,20 @@
     "typicalLeaseRatesNotEnough": "ഇതുവരെ മതിയായ ഡാറ്റ ഇല്ല (5 സമാന ഓഫറുകളിൽ {{count}} എണ്ണം മാത്രമേയുള്ളൂ).",
     "inAppOffersSource": "ആപ്പിലെ സമാന ഓഫറുകൾ",
     "comparableCountLabel": "{{count}} ആപ്പ് ഓഫറുകളിൽ നിന്ന്",
-    "unverifiedCheckDetails": "സ്ഥിരീകരിച്ചിട്ടില്ല. വിവരങ്ങൾ പങ്കിടുന്നതിന് മുമ്പ് പരിശോധിക്കുക"
+    "unverifiedCheckDetails": "സ്ഥിരീകരിച്ചിട്ടില്ല. വിവരങ്ങൾ പങ്കിടുന്നതിന് മുമ്പ് പരിശോധിക്കുക",
+    "putLandOnOfferBtn": "എന്റെ ഭൂമി ഓഫറിൽ വെക്കുക",
+    "wizardTitle": "എന്റെ ഭൂമി ഓഫറിൽ വെക്കുക (5 ഘട്ടങ്ങൾ)",
+    "wizardStepLabel": "ഘട്ടം {{step}} / 5",
+    "wizardNext": "അടുത്തത്",
+    "wizardBack": "പിന്നിലേക്ക്",
+    "wizardPublish": "ഭൂമി ഓഫർ പ്രസിദ്ധീകരിക്കുക",
+    "exactVsApproxTitle": "കൃത്യത vs ~3 കി.മീ സ്വകാര്യത പ്രിവ്യൂ",
+    "exactPreviewTitle": "നിങ്ങൾ കാണുന്നത് (സ്വകാര്യ വോൾട്ട്)",
+    "approxPreviewTitle": "കമ്പനികൾ കാണുന്നത് (~3 കി.മീ)",
+    "approxHiddenHint": "നിങ്ങൾ അംഗീകരിക്കുന്നത് വരെ കൃത്യമായ GPS, സർവേ നമ്പർ & ഫോൺ മറഞ്ഞിരിക്കും.",
+    "photosTitle": "ഭൂമി ഫോട്ടോകൾ (പരമാവധി 8 · <300 KB · GPS/EXIF നീക്കം ചെയ്തു)",
+    "addPhotoBtn": "ഫോട്ടോ ചേർക്കുക",
+    "photoLimitMsg": "പരമാവധി 8 ഫോട്ടോകൾ മാത്രമേ അനുവദിക്കൂ."
   },
   "company": {
     "portalChip": "കാർഷിക ബിസിനസ്സ് വർക്ക്‌സ്‌പെയ്‌സ്",
