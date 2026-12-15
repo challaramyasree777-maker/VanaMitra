@@ -23,6 +23,7 @@ COPY server ./server
 COPY src/domain ./src/domain
 COPY src/i18n ./src/i18n
 COPY src/voice ./src/voice
+COPY src/shared ./src/shared
 COPY data ./data
 
 RUN chown -R node:node /app
