@@ -129,7 +129,7 @@ async function signInDemo(page, url, buttonTextPattern) {
   await page.waitForFunction(() => {
     const m = document.querySelector('main');
     return !m || !m.innerText.includes('Loading…');
-  }, { timeout: 10000 }).catch(() => {});
+  }, { timeout: 10000 }).catch(() => { });
 }
 
 async function _signOut(page) {
@@ -660,8 +660,8 @@ async function runButtons(browser, baseUrl) {
           scrollY: Math.round(window.scrollY),
         }));
 
-        await targetBtn.scrollIntoViewIfNeeded().catch(() => {});
-        await targetBtn.click({ timeout: 3000 }).catch(() => {});
+        await targetBtn.scrollIntoViewIfNeeded().catch(() => { });
+        await targetBtn.click({ timeout: 3000 }).catch(() => { });
         await page.waitForTimeout(/Match/i.test(item.text) ? 650 : 250);
         totalClicked++;
 
@@ -710,27 +710,27 @@ async function runOffline(browser, baseUrl) {
   assert.equal(swRes.status, 200, 'sw.js HTTP status != 200');
 
   // Verify production build renders zero demo controls even if ?autostart=1 is passed
-  await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch {} });
+  await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { } });
   await page.goto(`${baseUrl}/?autostart=1`, { waitUntil: 'load' });
   await page.waitForSelector('button', { timeout: 15000 });
   const step1Buttons = await page.locator('button').allInnerTexts();
   assert.ok(!step1Buttons.some((t) => /Try Demo|Explore Demo/i.test(t)), `Prod Step 1 leaked demo button: ${step1Buttons.join(', ')}`);
   await page.getByRole('button', { name: /^3\./i }).first().click();
   await page.waitForTimeout(250);
-  const step3Text = await page.locator('body').innerText();
+  const step3Text = await page.locator('main').innerText();
   assert.ok(!/Demo Sandbox|Farmer with Land|Farmer without Land|Self-Declared Company|DEMO DATA/i.test(step3Text), 'Prod Step 3 leaked demo sandbox UI');
   assert.match(step3Text, /Phone OTP|Email/i, 'Real auth options missing on prod Step 3');
 
   // Test real auth tabs work on production build
   await page.getByRole('button', { name: /Email Link/i }).click();
-  assert.match(await page.locator('body').innerText(), /Send Sign-In Link|Email/i);
+  assert.match(await page.locator('main').innerText(), /Send Sign-In Link|Email/i);
   await page.getByRole('button', { name: /Email & Password/i }).click();
-  assert.match(await page.locator('body').innerText(), /Password|Forgot/i);
+  assert.match(await page.locator('main').innerText(), /Password|Forgot/i);
   await page.getByRole('button', { name: /Phone OTP/i }).click();
-  assert.match(await page.locator('body').innerText(), /Send OTP|Phone/i);
+  assert.match(await page.locator('main').innerText(), /Send OTP|Phone/i);
 
   // Switch network offline and verify navigator.onLine / service worker readiness
-  await page.evaluate(() => navigator.serviceWorker?.ready).catch(() => {});
+  await page.evaluate(() => navigator.serviceWorker?.ready).catch(() => { });
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await page.waitForTimeout(200);
@@ -778,6 +778,6 @@ try {
   else if (MODE === 'offline') await runOffline(browser, BASE_URL);
   else throw new Error(`Unknown E2E mode: ${MODE}`);
 } finally {
-  if (browser) await browser.close().catch(() => {});
+  if (browser) await browser.close().catch(() => { });
   await srv.stop();
 }

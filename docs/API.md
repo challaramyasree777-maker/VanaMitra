@@ -77,3 +77,4 @@ All AI endpoints enforce `requireGeminiBudget` (daily budget cap + `/system` AI 
 | `POST` | `/api/jobs/schemes-freshness` | Scheduler | Audits 30-day freshness on government schemes & MSP |
 | `POST` | `/api/jobs/data-health` | Scheduler | Probes external agricultural connectors |
 | `POST` | `/api/jobs/owner-digest` | Scheduler | Sends daily Owner Inbox digest when unread > 0 |
+
