@@ -31,5 +31,9 @@
 
 ## 3. Environment Keys Status (`.env.local`)
 - **Present (`<SET>`)**: `GEMINI_API_KEY`, `OWNER_EMAILS`, `DATA_GOV_IN_API_KEY`, `CEDA_API_KEY`, `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET`, `KAGGLE_API_TOKEN`
-- **Empty / Missing**: `EMAIL_SMTP_USER`, `EMAIL_SMTP_APP_PASSWORD`, `RESEND_API_KEY`, `JOB_SECRET`, `VITE_RECAPTCHA_SITE_KEY`
+- **Empty / Missing**: `GROQ_API_KEY`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_APP_PASSWORD`, `RESEND_API_KEY`, `JOB_SECRET`, `VITE_RECAPTCHA_SITE_KEY`
+
+## 4. Post-Phase 7 Production-Readiness Updates (`8ab63eb` & `c7f4355`)
+- **Groq & Browser Voice Fallbacks**: Added `server/services/groqVoiceFallback.ts` (`whisper-large-v3-turbo`, `llama-3.3-70b-versatile`, `llama-4-scout-17b-16e-instruct`), browser `SpeechRecognition` + `speechSynthesis` fallback, and 12h automatic schemes/MSP refresh (`GET /api/schemes`).
+- **Production Demo Guard (`IS_DEMO_ENABLED`)**: Added `src/shared/config/demoGuard.ts` (`import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO === 'true'`) stripping all demo buttons, `?autostart`, and `onboarding.try_demo` from production `dist/` builds; verified via `npm run offline:test` (zero demo UI in `dist/`) and `npm run e2e:flows` (all 6 dev E2E flows passing).
 
