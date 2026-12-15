@@ -1,6 +1,7 @@
 import { AppMode, LanguageCode } from '../domain/types';
 import { ACTION_CATALOGUE, NO_WORDS_BY_LANG, YES_WORDS_BY_LANG } from './actions';
 import { ActionExecutionResult, ActionScopeMode, VoiceActionAvailability, VoiceActionSpec } from './types';
+import { IS_DEMO_ENABLED } from '../shared/config/demoGuard';
 
 export interface SearchActionsInput {
   query: string;
@@ -222,7 +223,9 @@ export function getLikelyHelpTasks(
 ): VoiceActionSpec[] {
   let ids: string[];
   if (mode === 'onboarding') {
-    ids = ['onboarding.try_demo', 'onboarding.continue', 'app.set_language', 'app.call_helpline'];
+    ids = IS_DEMO_ENABLED
+      ? ['onboarding.try_demo', 'onboarding.continue', 'app.set_language', 'app.call_helpline']
+      : ['onboarding.continue', 'app.set_language', 'app.call_helpline', 'app.explain_screen'];
   } else if (mode === 'landowner') {
     ids = route.includes('/offers')
       ? ['owner.compare_bids', 'owner.accept_bid', 'nav.owner.messages', 'owner.run_land_audit']

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import type { User as FirebaseUser } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import i18n from '../../i18n';
+import { IS_DEMO_ENABLED } from '../config/demoGuard';
 import type { DataSourceHealthRecord, LanguageCode, UserAccount } from '../../domain/types';
 import { DEMO_COMPANIES, DEMO_USERS } from '../../domain/seedData';
 import { detectBrowserLanguage, isCompanyVerifiedForUser, normalizeUserAccount } from '../../domain/modeState';
@@ -93,16 +94,32 @@ export const AuthSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<UserAccount | null>(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const autostart = params.get('autostart');
-      if (autostart === '1') return DEMO_USERS.demo_farmer_landed;
-      if (autostart && autostart in DEMO_USERS) {
-        return DEMO_USERS[autostart as DemoUserKey];
+      if (IS_DEMO_ENABLED) {
+        const params = new URLSearchParams(window.location.search);
+        const autostart = params.get('autostart');
+        if (autostart === '1') return DEMO_USERS.demo_farmer_landed;
+        if (autostart && autostart in DEMO_USERS) {
+          return DEMO_USERS[autostart as DemoUserKey];
+        }
       }
       const savedV2 = localStorage.getItem(LS_USER_KEY);
-      if (savedV2) return normalizeUserAccount(JSON.parse(savedV2));
+      if (savedV2) {
+        const parsed = normalizeUserAccount(JSON.parse(savedV2));
+        if (parsed.isDemo && !IS_DEMO_ENABLED) {
+          localStorage.removeItem(LS_USER_KEY);
+          return null;
+        }
+        return parsed;
+      }
       const savedLegacy = localStorage.getItem(LS_LEGACY_USER_KEY);
-      if (savedLegacy) return normalizeUserAccount(JSON.parse(savedLegacy));
+      if (savedLegacy) {
+        const parsed = normalizeUserAccount(JSON.parse(savedLegacy));
+        if (parsed.isDemo && !IS_DEMO_ENABLED) {
+          localStorage.removeItem(LS_LEGACY_USER_KEY);
+          return null;
+        }
+        return parsed;
+      }
       return null;
     } catch {
       return null;
@@ -248,6 +265,12 @@ export const AuthSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   useEffect(() => {
     let active = true;
+    if (!IS_DEMO_ENABLED) {
+      void clearDemoSandbox();
+      return () => {
+        active = false;
+      };
+    }
     if (!firebaseUser && (!user || user.isDemo)) {
       readDemoSandboxKey<UserAccount>('demo_user').then((saved) => {
         if (active && saved && saved.isDemo && !user) {

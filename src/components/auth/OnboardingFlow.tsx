@@ -19,6 +19,7 @@ import { HelpingFarmerSession, LanguageCode, StartIntent } from '../../domain/ty
 import { LGD_LOCATIONS } from '../../domain/seedData';
 import { normalizeIndianPhoneE164 } from '../../domain/validators';
 import { SUPPORTED_LANGUAGES } from '../../i18n';
+import { IS_DEMO_ENABLED } from '../../shared/config/demoGuard';
 import {
   EMAIL_LINK_STORAGE_KEY,
   createPhoneRecaptcha,
@@ -388,7 +389,14 @@ export const OnboardingFlow: React.FC = () => {
   };
 
   useRegisterAction('onboarding.try_demo', {
+    availability: () => ({
+      available: IS_DEMO_ENABLED,
+      reason: IS_DEMO_ENABLED ? undefined : 'Demo mode is disabled in production',
+    }),
     run: () => {
+      if (!IS_DEMO_ENABLED) {
+        return { ok: false, status: 'unavailable', message: 'Demo mode is disabled in production' };
+      }
       enterDemoMode('demo_farmer_landed', language);
       return { ok: true, status: 'executed', message: t('onboarding.tryDemoShort') };
     },
@@ -423,13 +431,15 @@ export const OnboardingFlow: React.FC = () => {
               {highContrast ? t('onboarding.standardContrast') : t('onboarding.highContrast')}
             </Chip>
             <PWAInstallButton />
-            <Button
-              size="compact"
-              data-voice-target="onboarding-try-demo"
-              onClick={() => enterDemoMode('demo_farmer_landed', language)}
-            >
-              {t('onboarding.tryDemoShort')}
-            </Button>
+            {IS_DEMO_ENABLED && (
+              <Button
+                size="compact"
+                data-voice-target="onboarding-try-demo"
+                onClick={() => enterDemoMode('demo_farmer_landed', language)}
+              >
+                {t('onboarding.tryDemoShort')}
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -503,9 +513,13 @@ export const OnboardingFlow: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button variant="ghost" onClick={() => enterDemoMode('demo_farmer_landed', language)}>
-                {t('onboarding.exploreDemo')}
-              </Button>
+              {IS_DEMO_ENABLED ? (
+                <Button variant="ghost" onClick={() => enterDemoMode('demo_farmer_landed', language)}>
+                  {t('onboarding.exploreDemo')}
+                </Button>
+              ) : (
+                <div />
+              )}
               <Button data-voice-target="onboarding-continue" onClick={() => setStep('intro')}>
                 <span>{t('common.continue')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
@@ -557,7 +571,7 @@ export const OnboardingFlow: React.FC = () => {
         {/* STEP 3: Phone OTP + Email Link + Email/Password + Google + Helper Mode + Demo Shortcuts */}
         {step === 'auth' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <Card padding="lg" className="lg:col-span-7 space-y-4">
+            <Card padding="lg" className={`${IS_DEMO_ENABLED ? 'lg:col-span-7' : 'lg:col-span-12 max-w-2xl mx-auto w-full'} space-y-4`}>
               <div className="flex flex-wrap gap-2">
                 <Chip interactive active={authTab === 'phone'} onClick={() => { setAuthTab('phone'); setAuthError(null); }}>
                   {t('onboarding.authTabPhone')}
@@ -805,7 +819,8 @@ export const OnboardingFlow: React.FC = () => {
               </div>
             </Card>
 
-            {/* Clearly-labeled Demo Sandbox Shortcuts */}
+            {/* Clearly-labeled Demo Sandbox Shortcuts (dev-only) */}
+            {IS_DEMO_ENABLED && (
             <Card variant="tint" padding="lg" className="lg:col-span-5 space-y-3">
               <Chip tone="amber">{t('onboarding.demoSandboxChip')}</Chip>
               <h2 className="text-lg font-bold text-[#1A2419]">{t('onboarding.demoSandboxTitle')}</h2>
@@ -844,6 +859,7 @@ export const OnboardingFlow: React.FC = () => {
                 </Button>
               </div>
             </Card>
+            )}
           </div>
         )}
 

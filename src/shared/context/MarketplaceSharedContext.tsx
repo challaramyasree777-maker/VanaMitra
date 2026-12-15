@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, limit, query, setDoc, where } from 'firebase/firestore';
 import i18n, { syncDocumentLanguageMetadata } from '../../i18n';
+import { IS_DEMO_ENABLED } from '../config/demoGuard';
 import type {
   AppMode,
   CompanyRecord,
@@ -260,6 +261,7 @@ export const MarketplaceSharedProvider: React.FC<{ children: React.ReactNode }> 
 
   const enterDemoMode = useCallback(
     (roleKey: DemoUserKey, chosenLang?: LanguageCode) => {
+      if (!IS_DEMO_ENABLED) return;
       const base = DEMO_USERS[roleKey];
       const acct: UserAccount = {
         ...base,
