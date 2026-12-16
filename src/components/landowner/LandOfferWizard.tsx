@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Camera, Check, Eye, Lock, MapPin, Shield, Trash2, X } from 'lucide-react';
+import { Camera, Check, Eye, Lock, LocateFixed, MapPin, Shield, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ArrangementType, LandParcel, ParcelVisibility } from '../../domain/types';
 import { encodeGeohash, formatINR, roundCoordinatesForPrivacy } from '../../domain/calculators';
+import { LGD_LOCATIONS } from '../../domain/seedData';
+import { apiClient } from '../../services/apiClient';
 import { Button, Card, Chip } from '../ui';
 
 const MAX_PHOTOS = 8;
@@ -70,21 +72,54 @@ export const LandOfferWizard: React.FC<LandOfferWizardProps> = ({
   const { t } = useTranslation();
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
+  const [stateName, setStateName] = useState(defaultState || LGD_LOCATIONS[0].state);
   const [district, setDistrict] = useState(defaultDistrict || 'Mandya');
   const [taluk, setTaluk] = useState('Maddur');
+  const [lat, setLat] = useState<number>(12.5847);
+  const [lng, setLng] = useState<number>(77.0432);
+  const [gpsBusy, setGpsBusy] = useState(false);
   const [surveyNumber, setSurveyNumber] = useState('');
   const [areaAcres, setAreaAcres] = useState(2.5);
   const [soilType, setSoilType] = useState<LandParcel['soilType']>('red_loam');
   const [waterSource, setWaterSource] = useState<LandParcel['waterSource']>('borewell');
   const [arrangements, setArrangements] = useState<ArrangementType[]>(['fixed_lease']);
   const [minLeaseInr, setMinLeaseInr] = useState(28000);
-  const [visibility, setVisibility] = useState<ParcelVisibility>('confidential');
+  const [visibility, setVisibility] = useState<ParcelVisibility>('public');
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
 
   if (!open) return null;
 
-  const approx = roundCoordinatesForPrivacy(12.5847, 77.0432);
+  const matchedState = LGD_LOCATIONS.find((s) => s.state.toLowerCase() === stateName.trim().toLowerCase());
+  const matchedDist = matchedState?.districts.find((d) => d.name.toLowerCase() === district.trim().toLowerCase());
+  const effectiveLat = matchedDist && lat === 12.5847 && lng === 77.0432 ? matchedDist.lat : lat;
+  const effectiveLng = matchedDist && lat === 12.5847 && lng === 77.0432 ? matchedDist.lng : lng;
+  const approx = roundCoordinatesForPrivacy(effectiveLat, effectiveLng);
+
+  const handleUseGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    setGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const pLat = pos.coords.latitude;
+          const pLng = pos.coords.longitude;
+          setLat(pLat);
+          setLng(pLng);
+          const geo = await apiClient.reverseGeocode(pLat, pLng).catch(() => null);
+          if (geo?.state) setStateName(geo.state);
+          if (geo?.district) setDistrict(geo.district);
+          if (geo?.taluk || geo?.village) setTaluk(geo.taluk || geo.village);
+        } finally {
+          setGpsBusy(false);
+        }
+      },
+      () => {
+        setGpsBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   const toggleArrangement = (arr: ArrangementType) => {
     setArrangements((prev) =>
@@ -115,7 +150,7 @@ export const LandOfferWizard: React.FC<LandOfferWizardProps> = ({
       ownerUid,
       usage: 'idle',
       name: name.trim() || `${district} Plot`,
-      state: defaultState || 'Karnataka',
+      state: stateName.trim() || defaultState || 'Karnataka',
       district: district.trim() || 'Mandya',
       taluk: taluk.trim() || undefined,
       village: taluk.trim() || district.trim() || 'Mandya',
@@ -171,6 +206,20 @@ export const LandOfferWizard: React.FC<LandOfferWizardProps> = ({
 
         {step === 1 && (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#526050]">
+                {effectiveLat.toFixed(3)}, {effectiveLng.toFixed(3)}
+              </span>
+              <button
+                type="button"
+                disabled={gpsBusy}
+                onClick={handleUseGps}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1B5E20]/30 bg-[#E8F5E9] px-3 py-1.5 text-xs font-bold text-[#1B5E20] cursor-pointer"
+              >
+                <LocateFixed className="w-4 h-4 shrink-0" />
+                <span>{gpsBusy ? t('common.detecting_location') : t('farmer.useGpsBtn', { defaultValue: 'Use my GPS location' })}</span>
+              </button>
+            </div>
             <label className="block text-xs font-bold text-[#1A2419]">
               {t('farmer.parcelNameLabel', { defaultValue: 'Parcel Name' })}
               <input
@@ -180,6 +229,33 @@ export const LandOfferWizard: React.FC<LandOfferWizardProps> = ({
                 placeholder="e.g. East Canal Plot"
                 className="mt-1 w-full min-h-[48px] rounded-xl border border-[#E2DFD5] bg-white px-3 text-sm"
               />
+            </label>
+            <label className="block text-xs font-bold text-[#1A2419]">
+              {t('onboarding.stateLabel')}
+              <select
+                value={stateName}
+                onChange={(e) => {
+                  const nextState = e.target.value;
+                  setStateName(nextState);
+                  const found = LGD_LOCATIONS.find((s) => s.state === nextState);
+                  if (found?.districts[0]) {
+                    setDistrict(found.districts[0].name);
+                    setTaluk(found.districts[0].taluks[0]?.name || '');
+                    setLat(found.districts[0].lat);
+                    setLng(found.districts[0].lng);
+                  }
+                }}
+                className="mt-1 w-full min-h-[48px] rounded-xl border border-[#E2DFD5] bg-white px-3 text-sm"
+              >
+                {!LGD_LOCATIONS.some((s) => s.state === stateName) && stateName && (
+                  <option value={stateName}>{stateName}</option>
+                )}
+                {LGD_LOCATIONS.map((s) => (
+                  <option key={s.state} value={s.state}>
+                    {s.state}
+                  </option>
+                ))}
+              </select>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs font-bold text-[#1A2419]">
