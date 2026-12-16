@@ -211,6 +211,14 @@ export function mapPhoneAuthError(err: unknown, lang: string): string {
   const code = (err as { code?: string })?.code || '';
   const msg = err instanceof Error ? err.message : String(err);
 
+  if (import.meta.env.DEV) {
+    console.error('[FirebaseAuth]', {
+      code: code || 'unknown',
+      message: msg,
+      projectId: firebaseConfig.projectId,
+    });
+  }
+
   const knMap: Record<string, string> = {
     'auth/invalid-verification-code': 'à²¤à²ªà³à²ªà³ OTP à²¨à²®à³‚à²¦à²¿à²¸à²²à²¾à²—à²¿à²¦à³†. à²¦à²¯à²µà²¿à²Ÿà³à²Ÿà³ 6 à²…à²‚à²•à²¿à²—à²³ OTP à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿ à²®à²¤à³à²¤à³† à²ªà³à²°à²¯à²¤à³à²¨à²¿à²¸à²¿.',
     'auth/code-expired': 'OTP à²…à²µà²§à²¿ à²®à³à²—à²¿à²¦à²¿à²¦à³†. à²¦à²¯à²µà²¿à²Ÿà³à²Ÿà³ à²¹à³Šà²¸ OTP à²•à²³à³à²¹à²¿à²¸à²¿.',
@@ -374,7 +382,11 @@ export function mapPhoneAuthError(err: unknown, lang: string): string {
     ml: `à´¸àµà´¥à´¿à´°àµ€à´•à´°à´£ à´ªà´¿à´¶à´•àµ (${code || msg}). à´µàµ€à´£àµà´Ÿàµà´‚ à´¶àµà´°à´®à´¿à´•àµà´•àµà´• à´…à´²àµà´²àµ†à´™àµà´•à´¿àµ½ Demo à´‰à´ªà´¯àµ‹à´—à´¿à´•àµà´•àµà´•.`,
     en: `Authentication error (${code || msg}). Please retry or use Google / Email sign-in.`,
   };
-  return selected[code] || enMap[code] || fallbackByLang[lang] || fallbackByLang.en;
+  const baseMsg = selected[code] || enMap[code] || fallbackByLang[lang] || fallbackByLang.en;
+  if (import.meta.env.DEV && (code || msg)) {
+    return `${baseMsg} [${code || 'unknown'}: ${msg}]`;
+  }
+  return baseMsg;
 }
 
 export const mapFirebaseAuthError = mapPhoneAuthError;
