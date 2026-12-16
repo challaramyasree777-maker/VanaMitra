@@ -258,16 +258,27 @@ export const OnboardingFlow: React.FC = () => {
     }
     setAuthBusy(true);
     try {
-      if (!recaptchaRef.current) {
-        recaptchaRef.current = createPhoneRecaptcha('vm-recaptcha-container');
+      if (recaptchaRef.current) {
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // ignore stale verifier clear error
+        }
+        recaptchaRef.current = null;
       }
+      recaptchaRef.current = createPhoneRecaptcha('vm-recaptcha-container');
+      await recaptchaRef.current.render();
       const conf = await requestPhoneOtp(phoneCheck.e164, recaptchaRef.current);
       setConfirmationResult(conf);
       setVerifiedPhone(phoneCheck.e164);
       setResendTimer(30);
     } catch (err) {
       setAuthError(mapPhoneAuthError(err, language));
-      recaptchaRef.current?.clear();
+      try {
+        recaptchaRef.current?.clear();
+      } catch {
+        // ignore
+      }
       recaptchaRef.current = null;
     } finally {
       setAuthBusy(false);
@@ -282,6 +293,7 @@ export const OnboardingFlow: React.FC = () => {
       const cred = await confirmationResult.confirm(otpInput.trim());
       setVerifiedUid(cred.user.uid);
       setVerifiedPhone(cred.user.phoneNumber || verifiedPhone);
+      setStep('intent');
     } catch (err) {
       setAuthError(mapPhoneAuthError(err, language));
     } finally {

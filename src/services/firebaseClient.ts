@@ -124,6 +124,12 @@ testConnection();
 export const EMAIL_LINK_STORAGE_KEY = 'vanamitra_email_for_signin';
 
 export function createPhoneRecaptcha(containerId: string): RecaptchaVerifier {
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById(containerId);
+    if (el) {
+      el.innerHTML = '';
+    }
+  }
   return new RecaptchaVerifier(auth, containerId, {
     size: 'invisible',
   });
@@ -328,7 +334,13 @@ export function mapPhoneAuthError(err: unknown, lang: string): string {
     'auth/invalid-verification-code': 'Incorrect OTP code. Please check the 6-digit SMS code and retry.',
     'auth/code-expired': 'This OTP has expired. Tap Resend OTP to get a fresh code.',
     'auth/too-many-requests': 'Too many attempts from this device. Wait a few minutes before retrying.',
-    'auth/operation-not-allowed': 'This sign-in method is not yet enabled in Firebase Console. Try Google, Email, or Demo mode.',
+    'auth/operation-not-allowed': 'Phone OTP / this sign-in method is not enabled in Firebase Console. Please use Google or Email sign-in.',
+    'auth/unauthorized-domain': 'This domain is not authorized in Firebase Console (Authentication → Settings → Authorized domains).',
+    'auth/captcha-check-failed': 'Security check (reCAPTCHA) failed. Please refresh and try again.',
+    'auth/invalid-app-credential': 'App verification failed. Ensure this domain is authorized in Firebase Console.',
+    'auth/quota-exceeded': 'SMS OTP daily quota exceeded on this Firebase project. Please use Google or Email sign-in.',
+    'auth/billing-not-enabled': 'SMS OTP requires Firebase Blaze billing or test phone numbers. Please use Google or Email sign-in.',
+    'auth/missing-phone-number': 'Please enter your 10-digit Indian mobile number (+91).',
     'auth/invalid-phone-number': 'Please enter a valid 10-digit Indian mobile number (+91).',
     'auth/invalid-email': 'Please enter a valid email address.',
     'auth/missing-email': 'Please enter your email address to complete sign-in.',
@@ -360,7 +372,7 @@ export function mapPhoneAuthError(err: unknown, lang: string): string {
     mr: `à¤ªà¤¡à¤¤à¤¾à¤³à¤£à¥€ à¤¤à¥à¤°à¥à¤Ÿà¥€ (${code || msg}). à¤•à¥ƒà¤ªà¤¯à¤¾ à¤ªà¥à¤¨à¥à¤¹à¤¾ à¤ªà¥à¤°à¤¯à¤¤à¥à¤¨ à¤•à¤°à¤¾ à¤•à¤¿à¤‚à¤µà¤¾ Demo à¤µà¤¾à¤ªà¤°à¤¾.`,
     bn: `à¦¯à¦¾à¦šà¦¾à¦‡à¦•à¦°à¦£ à¦¤à§à¦°à§à¦Ÿà¦¿ (${code || msg})à¥¤ à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨ à¦¬à¦¾ Demo à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à§à¦¨à¥¤`,
     ml: `à´¸àµà´¥à´¿à´°àµ€à´•à´°à´£ à´ªà´¿à´¶à´•àµ (${code || msg}). à´µàµ€à´£àµà´Ÿàµà´‚ à´¶àµà´°à´®à´¿à´•àµà´•àµà´• à´…à´²àµà´²àµ†à´™àµà´•à´¿àµ½ Demo à´‰à´ªà´¯àµ‹à´—à´¿à´•àµà´•àµà´•.`,
-    en: `Authentication error (${code || msg}). Please retry or use Try Demo.`,
+    en: `Authentication error (${code || msg}). Please retry or use Google / Email sign-in.`,
   };
   return selected[code] || enMap[code] || fallbackByLang[lang] || fallbackByLang.en;
 }
