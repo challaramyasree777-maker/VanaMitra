@@ -141,7 +141,17 @@
     "automated": "स्वचालित",
     "indicative": "सांकेतिक",
     "acre": "एकड़",
-    "year": "साल"
+    "year": "साल",
+    "use_camera": "कैमरा खोलें",
+    "upload_photo": "फ़ोटो अपलोड करें",
+    "camera_unavailable": "इस डिवाइस पर लाइव कैमरा उपलब्ध नहीं है। कृपया फ़ोटो अपलोड करें।",
+    "camera_permission_denied": "कैमरा अनुमति अस्वीकृत। अनुमति दें या फ़ोटो अपलोड करें।",
+    "flip_camera": "कैमरा बदलें",
+    "capture_photo": "फ़ोटो खींचें",
+    "use_current_location": "मेरा वर्तमान स्थान उपयोग करें",
+    "detecting_location": "स्थान खोजा जा रहा है…",
+    "gps_unavailable": "इस ब्राउज़र में GPS स्थान उपलब्ध नहीं है।",
+    "gps_permission_denied": "स्थान अनुमति अस्वीकृत। कृपया राज्य और ज़िला चुनें।"
   },
   "shell": {
     "enterPinTitle": "4-अंकों का ऐप PIN दर्ज करें",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "अस्वीकार करें",
     "openRequestsTitle": "कंपनी की खुली खरीद मांगें",
     "noOpenRequests": "अभी कोई खुली खरीद मांग नहीं है।",
-    "deliveryWindow": "डिलीवरी समय"
+    "deliveryWindow": "डिलीवरी समय",
+    "filterCommodity": "फ़सल / मंडी फ़िल्टर",
+    "filterCommodityPlaceholder": "जैसे रागी, मक्का, टमाटर…",
+    "refreshPrices": "लाइव भाव ताज़ा करें",
+    "nearbyMandisTitle": "नज़दीकी मंडियाँ (OpenStreetMap)",
+    "noNearbyMandis": "25 किमी के भीतर मंडी नहीं मिली — ऊपर क्षेत्रीय Agmarknet भाव देखें।"
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (अच्छा भाव / एकड़)",
     "riskBandLabel": "जोखिम स्तर",
     "mandiUnitQtl": "₹ / क्विंटल",
-    "mandiUnitKg": "₹ / किग्रा"
+    "mandiUnitKg": "₹ / किग्रा",
+    "soilTempLabel": "सतह मिट्टी तापमान",
+    "soilMoistureLabel": "ऊपरी मिट्टी नमी"
   },
   "seeker": {
     "headerTitle": "ज़मीन खोजें और खेती साझेदारी",

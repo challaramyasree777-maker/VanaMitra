@@ -141,7 +141,17 @@
     "automated": "స్వయంచాలక",
     "indicative": "సూచక",
     "acre": "ఎకరం",
-    "year": "సంవత్సరం"
+    "year": "సంవత్సరం",
+    "use_camera": "కెమెరా ఉపయోగించండి",
+    "upload_photo": "ఫోటో అప్‌లోడ్ చేయండి",
+    "camera_unavailable": "ఈ పరికరంలో లైవ్ కెమెరా లేదు. దయచేసి ఫోటో అప్‌లోడ్ చేయండి.",
+    "camera_permission_denied": "కెమెరా అనుమతి నిరాకరించబడింది. అనుమతి ఇవ్వండి లేదా ఫోటో అప్‌లోడ్ చేయండి.",
+    "flip_camera": "కెమెరా మార్చండి",
+    "capture_photo": "ఫోటో తీయండి",
+    "use_current_location": "నా ప్రస్తుత స్థానం ఉపయోగించండి",
+    "detecting_location": "స్థానం గుర్తిస్తోంది…",
+    "gps_unavailable": "ఈ బ్రౌజర్‌లో GPS స్థానం అందుబాటులో లేదు.",
+    "gps_permission_denied": "స్థాన అనుమతి నిరాకరించబడింది. రాష్ట్రం మరియు జిల్లాను ఎంచుకోండి."
   },
   "shell": {
     "enterPinTitle": "4-అంకెల యాప్ PIN నమోదు చేయండి",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "తిరస్కరించండి",
     "openRequestsTitle": "కంపెనీ కొనుగోలు అభ్యర్థనలు",
     "noOpenRequests": "ప్రస్తుతం బహిరంగ కొనుగోలు అభ్యర్థనలు లేవు.",
-    "deliveryWindow": "డెలివరీ సమయం"
+    "deliveryWindow": "డెలివరీ సమయం",
+    "filterCommodity": "పంట / మండి ఫిల్టర్",
+    "filterCommodityPlaceholder": "ఉదా: రాగులు, మొక్కజొన్న, టమోటా…",
+    "refreshPrices": "లైవ్ ధరలు రిఫ్రెష్ చేయండి",
+    "nearbyMandisTitle": "సమీప మండీలు (OpenStreetMap)",
+    "noNearbyMandis": "25 కి.మీ లోపు మండి కనబడలేదు — పై ప్రాంతీయ ధరలు చూడండి."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (మంచి ధర / ఎకరం)",
     "riskBandLabel": "రిస్క్ స్థాయి",
     "mandiUnitQtl": "₹ / క్వింటాల్",
-    "mandiUnitKg": "₹ / కిలో"
+    "mandiUnitKg": "₹ / కిలో",
+    "soilTempLabel": "మట్టి ఉపరితల ఉష్ణోగ్రత",
+    "soilMoistureLabel": "పైమట్టి తేమ"
   },
   "seeker": {
     "headerTitle": "భూమి వెతకండి & సాగు భాగస్వామ్యం",

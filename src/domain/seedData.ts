@@ -20,6 +20,7 @@ import {
   TrustSignal,
   UserAccount,
 } from './types';
+import { EXTRA_INDIA_LOCATIONS } from './indiaLocations';
 import { REGISTRY_DISCLAIMER_TEXT } from './guardianEngine';
 import {
   CROP_NAMES_LOCALIZED,
@@ -146,6 +147,7 @@ export const LGD_LOCATIONS: LgdHierarchyNode[] = [
       },
     ],
   },
+  ...EXTRA_INDIA_LOCATIONS,
 ];
 
 // 32 Major Indian Crops (Seeded as ai_draft: needs expert verification for admin review)

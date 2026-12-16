@@ -141,7 +141,17 @@
     "automated": "स्वयंचलित",
     "indicative": "सूचक",
     "acre": "एकर",
-    "year": "वर्ष"
+    "year": "वर्ष",
+    "use_camera": "कॅमेरा वापरा",
+    "upload_photo": "फोटो अपलोड करा",
+    "camera_unavailable": "या डिव्हाइसवर थेट कॅमेरा उपलब्ध नाही. कृपया फोटो अपलोड करा.",
+    "camera_permission_denied": "कॅमेरा परवानगी नाकारली. परवानगी द्या किंवा फोटो अपलोड करा.",
+    "flip_camera": "कॅमेरा बदला",
+    "capture_photo": "फोटो काढा",
+    "use_current_location": "माझे सध्याचे ठिकाण वापरा",
+    "detecting_location": "ठिकाण शोधत आहे…",
+    "gps_unavailable": "या ब्राउझरमध्ये GPS ठिकाण उपलब्ध नाही.",
+    "gps_permission_denied": "ठिकाण परवानगी नाकारली. राज्य आणि जिल्हा निवडा."
   },
   "shell": {
     "enterPinTitle": "४-अंकी अॅप PIN टाका",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "नाकारा",
     "openRequestsTitle": "कंपनीच्या खुल्या खरेदी मागण्या",
     "noOpenRequests": "सध्या कोणत्याही खुल्या मागण्या नाहीत.",
-    "deliveryWindow": "वितरण कालावधी"
+    "deliveryWindow": "वितरण कालावधी",
+    "filterCommodity": "पीक / बाजार समिती शोधा",
+    "filterCommodityPlaceholder": "उदा. नाचणी, मका, टोमॅटो…",
+    "refreshPrices": "थेट भाव ताजे करा",
+    "nearbyMandisTitle": "जवळच्या बाजार समित्या (OpenStreetMap)",
+    "noNearbyMandis": "25 किमीमध्ये मंडी आढळली नाही — वरील प्रादेशिक दर पहा."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (उत्तम दर / एकर)",
     "riskBandLabel": "जोखीम पातळी",
     "mandiUnitQtl": "₹ / क्विंटल",
-    "mandiUnitKg": "₹ / किलो"
+    "mandiUnitKg": "₹ / किलो",
+    "soilTempLabel": "पृष्ठभाग माती तापमान",
+    "soilMoistureLabel": "वरच्या मातीतील ओलावा"
   },
   "seeker": {
     "headerTitle": "जमीन आणि शेती भागीदारी शोधा",

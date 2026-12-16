@@ -113,6 +113,22 @@ export const apiClient = {
     return res.json();
   },
 
+  async reverseGeocode(lat: number, lng: number): Promise<{
+    ok: boolean;
+    lat: number;
+    lng: number;
+    state: string;
+    district: string;
+    taluk: string;
+    village: string;
+    displayName: string;
+    source: string;
+  }> {
+    const res = await fetch(`/api/data/reverse-geocode?lat=${lat}&lng=${lng}`);
+    if (!res.ok) throw new LocalizedApiError('GEOCODE_FAILED');
+    return res.json();
+  },
+
   async fetchDataSources() {
     const res = await fetch('/api/data/sources');
     return res.json();
@@ -187,7 +203,17 @@ export const apiClient = {
     mimeType: string,
     mode: 'soil_photo' | 'shc_extract',
     language = 'en',
-    dialectStyle?: string
+    dialectStyle?: string,
+    regionalSoilContext?: {
+      ph?: number;
+      clayPct?: number;
+      sandPct?: number;
+      organicCarbonGkg?: number;
+      soilTempC?: number;
+      soilMoisture0to1cm?: number;
+      soilMoisture3to9cm?: number;
+      locationLabel?: string;
+    }
   ) {
     const headers = await getAuthHeaders();
     if (!headers.Authorization) {
@@ -196,7 +222,14 @@ export const apiClient = {
     const res = await fetch('/api/ai/soil-analyze', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ imageBase64, mimeType, mode, language, dialectStyle }),
+      body: JSON.stringify({
+        imageBase64,
+        mimeType,
+        mode,
+        language,
+        dialectStyle,
+        regionalSoilContext,
+      }),
     });
     return res.json();
   },

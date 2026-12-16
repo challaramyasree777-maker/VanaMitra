@@ -141,7 +141,17 @@
     "automated": "স্বয়ংক্রিয়",
     "indicative": "সূচক",
     "acre": "একর",
-    "year": "বছর"
+    "year": "বছর",
+    "use_camera": "ক্যামেরা ব্যবহার করুন",
+    "upload_photo": "ছবি আপলোড করুন",
+    "camera_unavailable": "এই ডিভাইসে লাইভ ক্যামেরা নেই। অনুগ্রহ করে ছবি আপলোড করুন।",
+    "camera_permission_denied": "ক্যামেরার অনুমতি প্রত্যাখ্যাত হয়েছে। অনুমতি দিন বা ছবি আপলোড করুন।",
+    "flip_camera": "ক্যামেরা ঘোরান",
+    "capture_photo": "ছবি তুলুন",
+    "use_current_location": "আমার বর্তমান অবস্থান ব্যবহার করুন",
+    "detecting_location": "অবস্থান খোঁজা হচ্ছে…",
+    "gps_unavailable": "এই ব্রাউজারে GPS অবস্থান উপলব্ধ নয়।",
+    "gps_permission_denied": "অবস্থানের অনুমতি প্রত্যাখ্যাত হয়েছে। রাজ্য ও জেলা নির্বাচন করুন।"
   },
   "shell": {
     "enterPinTitle": "৪-সংখ্যার অ্যাপ PIN দিন",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "প্রত্যাখ্যান করুন",
     "openRequestsTitle": "কোম্পানির খোলা ক্রয় চাহিদা",
     "noOpenRequests": "বর্তমানে কোনো খোলা চাহিদা নেই।",
-    "deliveryWindow": "ডেলিভারি সময়কাল"
+    "deliveryWindow": "ডেলিভারি সময়কাল",
+    "filterCommodity": "ফসল / মান্ডি খুঁজুন",
+    "filterCommodityPlaceholder": "যেমন রাগি, ভুট্টা, টমেটো…",
+    "refreshPrices": "লাইভ দাম রিফ্রেশ করুন",
+    "nearbyMandisTitle": "কাছাকাছি মান্ডি ও বাজার (OpenStreetMap)",
+    "noNearbyMandis": "২৫ কিমির মধ্যে মান্ডি পাওয়া যায়নি — উপরের আঞ্চলিক দাম দেখুন।"
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (ভালো দাম / একর)",
     "riskBandLabel": "ঝুঁকির মাত্রা",
     "mandiUnitQtl": "₹ / কুইন্টাল",
-    "mandiUnitKg": "₹ / কেজি"
+    "mandiUnitKg": "₹ / কেজি",
+    "soilTempLabel": "ভূপৃষ্ঠের মাটির তাপমাত্রা",
+    "soilMoistureLabel": "উপরের মাটির আর্দ্রতা"
   },
   "seeker": {
     "headerTitle": "জমি ও চাষের অংশীদারিত্ব খুঁজুন",

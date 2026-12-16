@@ -141,7 +141,17 @@
     "automated": "Automated",
     "indicative": "Indicative",
     "acre": "acre",
-    "year": "year"
+    "year": "year",
+    "use_camera": "Use Camera",
+    "upload_photo": "Upload Photo",
+    "camera_unavailable": "Live camera unavailable on this device. Please upload a photo.",
+    "camera_permission_denied": "Camera permission denied. Allow camera access or upload a photo.",
+    "flip_camera": "Flip Camera",
+    "capture_photo": "Capture Photo",
+    "use_current_location": "Use My Current Location",
+    "detecting_location": "Detecting location…",
+    "gps_unavailable": "GPS location is unavailable in this browser.",
+    "gps_permission_denied": "Location permission denied. Please select state and district manually."
   },
   "shell": {
     "enterPinTitle": "Enter 4-Digit App PIN",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "Decline",
     "openRequestsTitle": "Open Company Procurement Requests",
     "noOpenRequests": "No open procurement requests right now.",
-    "deliveryWindow": "Delivery window"
+    "deliveryWindow": "Delivery window",
+    "filterCommodity": "Filter Crop / Mandi",
+    "filterCommodityPlaceholder": "e.g. Ragi, Maize, Tomato…",
+    "refreshPrices": "Refresh Live Prices",
+    "nearbyMandisTitle": "Nearby Mandis & Markets (OpenStreetMap)",
+    "noNearbyMandis": "No mapped mandi found within 25 km — showing regional Agmarknet rates above."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (Optimistic / acre)",
     "riskBandLabel": "Risk level",
     "mandiUnitQtl": "₹ / Quintal",
-    "mandiUnitKg": "₹ / kg"
+    "mandiUnitKg": "₹ / kg",
+    "soilTempLabel": "Surface Soil Temp",
+    "soilMoistureLabel": "Topsoil Moisture"
   },
   "seeker": {
     "headerTitle": "Find Land & Farm Partnerships",

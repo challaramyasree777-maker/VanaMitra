@@ -65,6 +65,7 @@ import {
   fetchSentinelNdviObservation,
   fetchSoilGridsEstimate,
   listDataSourceHealth,
+  reverseGeocodeIndia,
   runDataHealthCheckJob,
   syncMandiPricesToStore,
 } from './server/services/externalConnectors';
@@ -286,6 +287,17 @@ app.get('/api/data/facilities', async (req, res) => {
   res.json(payload);
 });
 
+app.get('/api/data/reverse-geocode', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    res.status(400).json({ ok: false, errorCode: 'INVALID_COORDS' });
+    return;
+  }
+  const payload = await reverseGeocodeIndia(lat, lng);
+  res.json(payload);
+});
+
 // Copernicus Sentinel-2 L2A NDVI Monitor (requires verified Firebase ID token)
 app.get('/api/phase3/sentinel-ndvi', verifyFirebaseBearer, async (req: AuthenticatedRequest, res) => {
   const allowed = await checkRateLimitPersistent(`ndvi:${req.authUser!.uid}`, 20);
@@ -358,7 +370,14 @@ app.post('/api/ai/soil-analyze', verifyFirebaseBearer, async (req: Authenticated
   const dialectStyle = body.dialectStyle;
 
   try {
-    const out = await analyzeSoilImageWithGemini(imageBase64, mimeType, mode, language, dialectStyle);
+    const out = await analyzeSoilImageWithGemini(
+      imageBase64,
+      mimeType,
+      mode,
+      language,
+      dialectStyle,
+      body.regionalSoilContext
+    );
     res.json({ ok: true, mode, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

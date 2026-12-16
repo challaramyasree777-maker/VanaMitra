@@ -1,10 +1,17 @@
 import { FunctionDeclaration, GenerateContentResponse, GoogleGenAI, Modality, Type } from '@google/genai';
 import { getAiModelConfig } from '../config/aiModels';
 import {
+  RegionalSoilContextInput,
+  analyzeCropDiseaseWithGroqVision,
   analyzeSoilWithGroqVision,
+  formatRegionalSoilContextNote,
+  generateAgreementWithGroq,
   isGroqConfigured,
+  runGroqAskMitra,
   runGroqVoiceTurn,
   transcribeAudioWithGroq,
+  translateBatchWithGroq,
+  translateWithGroq,
 } from './groqVoiceFallback';
 import { sanitizePromptInput } from '../../src/domain/validators';
 import {
@@ -406,6 +413,28 @@ ${ragDocs.map((d) => `- [${d.title} | ${d.institution} | ${d.publishedYear}]: ${
     });
 
     if (!validated.ok) {
+      if (isGroqConfigured()) {
+        try {
+          const groqRes = await runGroqAskMitra({
+            systemInstruction: buildSystemInstruction(''),
+            query: safeQuery,
+          });
+          return {
+            answer: groqRes.answer,
+            parcel: parcel.name,
+            crop: localizeCropText(parcel.currentCrop, targetLang),
+            sources: ragDocs.map((d) => d.url),
+            confidence: 0.78,
+            needsExpert: false,
+            pendingSensitiveAction: null,
+            toolOutputs: [],
+            modelUsed: groqRes.modelUsed,
+            fallbackUsed: true,
+          };
+        } catch {
+          // fall through to offline advisory
+        }
+      }
       return {
         errorCode: 'AI_SCRIPT_VALIDATION_FAILED',
         answer: OFFLINE_ADVISORY_FALLBACK[targetLang as 'en' | 'kn' | 'hi' | 'te'] || OFFLINE_ADVISORY_FALLBACK.en,
@@ -420,6 +449,28 @@ ${ragDocs.map((d) => `- [${d.title} | ${d.institution} | ${d.publishedYear}]: ${
 
     return validated.data;
   } catch (err: unknown) {
+    if (isGroqConfigured()) {
+      try {
+        const groqRes = await runGroqAskMitra({
+          systemInstruction: buildSystemInstruction(''),
+          query: safeQuery,
+        });
+        return {
+          answer: groqRes.answer,
+          parcel: parcel.name,
+          crop: localizeCropText(parcel.currentCrop, targetLang),
+          sources: ragDocs.map((d) => d.url),
+          confidence: 0.78,
+          needsExpert: false,
+          pendingSensitiveAction: null,
+          toolOutputs: [],
+          modelUsed: groqRes.modelUsed,
+          fallbackUsed: true,
+        };
+      } catch {
+        // fall through to offline advisory
+      }
+    }
     const message = err instanceof Error ? err.message : String(err);
     return {
       errorCode: message === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
@@ -439,12 +490,19 @@ export async function analyzeSoilImageWithGemini(
   mimeType: string,
   mode: 'soil_photo' | 'shc_extract',
   language = 'en',
-  dialectStyle?: string
+  dialectStyle?: string,
+  regionalSoilContext?: RegionalSoilContextInput
 ) {
   const ai = getAiClient();
   if (!ai) {
     if (isGroqConfigured()) {
-      const groqOut = await analyzeSoilWithGroqVision(imageBase64, mimeType, mode, language);
+      const groqOut = await analyzeSoilWithGroqVision(
+        imageBase64,
+        mimeType,
+        mode,
+        language,
+        regionalSoilContext
+      );
       return { parsed: groqOut.result, modelUsed: groqOut.modelUsed };
     }
     throw new Error('GEMINI_API_KEY_NOT_CONFIGURED');
@@ -484,10 +542,11 @@ export async function analyzeSoilImageWithGemini(
           },
         };
 
+  const regionalNote = mode === 'soil_photo' ? formatRegionalSoilContextNote(regionalSoilContext) : '';
   const validated = await executeWithScriptRetry(targetLang, async (stricterSuffix) => {
     const prompt =
       mode === 'soil_photo'
-        ? `Analyze this soil photograph. STRICT TRUTHFULNESS: You CANNOT measure NPK, pH, or organic carbon from a photograph. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
+        ? `Analyze this soil photograph.${regionalNote} STRICT TRUTHFULNESS: You CANNOT measure exact plot NPK, pH, or organic carbon from a photograph alone; if regional SoilGrids/Open-Meteo telemetry is provided, cross-check visual traits against it while clearly stating it is a regional 250m grid baseline and recommending a Soil Health Card lab test. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
         : `Extract Soil Health Card (SHC) or lab test numbers visible in this document photo. Only extract values clearly printed; omit unreadable fields. Translate labName into ${langLabel} if applicable.${stricterSuffix}`;
 
     const { response, modelUsed } = await generateContentWithFallback((model) => ({
@@ -528,7 +587,13 @@ export async function analyzeSoilImageWithGemini(
   if (!validated.ok) {
     if (isGroqConfigured()) {
       try {
-        const groqOut = await analyzeSoilWithGroqVision(imageBase64, mimeType, mode, targetLang);
+        const groqOut = await analyzeSoilWithGroqVision(
+          imageBase64,
+          mimeType,
+          mode,
+          targetLang,
+          regionalSoilContext
+        );
         return { parsed: groqOut.result, modelUsed: groqOut.modelUsed };
       } catch {
         // fall through
@@ -548,6 +613,19 @@ export async function analyzeCropDiseaseWithGemini(
 ) {
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      const groqOut = await analyzeCropDiseaseWithGroqVision(
+        imageBase64,
+        mimeType,
+        sanitizePromptInput(cropName, 80),
+        language
+      );
+      return {
+        parsed: groqOut.parsed,
+        modelUsed: groqOut.modelUsed,
+        disclaimerCode: 'CROP_DISEASE_MANDATORY_DISCLAIMER',
+      };
+    }
     throw new Error('GEMINI_API_KEY_NOT_CONFIGURED');
   }
 
@@ -613,6 +691,23 @@ STRICT TRUTHFULNESS RULES:
   });
 
   if (!validated.ok) {
+    if (isGroqConfigured()) {
+      try {
+        const groqOut = await analyzeCropDiseaseWithGroqVision(
+          imageBase64,
+          mimeType,
+          sanitizePromptInput(cropName, 80),
+          targetLang
+        );
+        return {
+          parsed: groqOut.parsed,
+          modelUsed: groqOut.modelUsed,
+          disclaimerCode: 'CROP_DISEASE_MANDATORY_DISCLAIMER',
+        };
+      } catch {
+        // fall through
+      }
+    }
     throw new Error('AI_SCRIPT_VALIDATION_FAILED');
   }
   return validated.data;
@@ -629,6 +724,14 @@ export async function translateAgriculturalText(
   const langLabel = LANG_DISPLAY_NAMES[targetLang] || targetLang;
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      try {
+        const translatedText = await translateWithGroq(safeText, fromLang, targetLang);
+        return { translatedText, aiTranslated: true, fallbackUsed: true };
+      } catch {
+        // fall through
+      }
+    }
     return {
       translatedText: safeText,
       aiTranslated: false,
@@ -655,6 +758,14 @@ Text: ${safeText}`,
     });
 
     if (!validated.ok) {
+      if (isGroqConfigured()) {
+        try {
+          const translatedText = await translateWithGroq(safeText, fromLang, targetLang);
+          return { translatedText, aiTranslated: true, fallbackUsed: true };
+        } catch {
+          // fall through
+        }
+      }
       return {
         translatedText: safeText,
         aiTranslated: false,
@@ -664,6 +775,14 @@ Text: ${safeText}`,
 
     return validated.data;
   } catch (err: unknown) {
+    if (isGroqConfigured()) {
+      try {
+        const translatedText = await translateWithGroq(safeText, fromLang, targetLang);
+        return { translatedText, aiTranslated: true, fallbackUsed: true };
+      } catch {
+        // fall through
+      }
+    }
     const msg = err instanceof Error ? err.message : String(err);
     return {
       translatedText: safeText,
@@ -680,19 +799,27 @@ export async function translateBatchWithGemini(
 ) {
   const targetLang = normalizeTargetLang(toLang);
   const langLabel = LANG_DISPLAY_NAMES[targetLang] || targetLang;
+  const sanitizedItems = items.slice(0, 20).map((it) => ({
+    id: String(it.id),
+    text: sanitizePromptInput(String(it.text || ''), 500),
+  }));
+
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      try {
+        const translations = await translateBatchWithGroq(sanitizedItems, targetLang);
+        return { ok: true, aiTranslated: true, translations, fallbackUsed: true };
+      } catch {
+        // fall through
+      }
+    }
     return {
       ok: false,
       errorCode: 'GEMINI_KEY_NOT_CONFIGURED',
       translations: {} as Record<string, string>,
     };
   }
-
-  const sanitizedItems = items.slice(0, 20).map((it) => ({
-    id: String(it.id),
-    text: sanitizePromptInput(String(it.text || ''), 500),
-  }));
 
   try {
     const validated = await executeWithScriptRetry(targetLang, async (stricterSuffix) => {
@@ -736,6 +863,14 @@ Items: ${JSON.stringify(sanitizedItems)}`,
     });
 
     if (!validated.ok) {
+      if (isGroqConfigured()) {
+        try {
+          const translations = await translateBatchWithGroq(sanitizedItems, targetLang);
+          return { ok: true, aiTranslated: true, translations, fallbackUsed: true };
+        } catch {
+          // fall through
+        }
+      }
       return {
         ok: false,
         errorCode: 'AI_SCRIPT_VALIDATION_FAILED',
@@ -749,6 +884,14 @@ Items: ${JSON.stringify(sanitizedItems)}`,
       translations: validated.data,
     };
   } catch (err: unknown) {
+    if (isGroqConfigured()) {
+      try {
+        const translations = await translateBatchWithGroq(sanitizedItems, targetLang);
+        return { ok: true, aiTranslated: true, translations, fallbackUsed: true };
+      } catch {
+        // fall through
+      }
+    }
     const msg = err instanceof Error ? err.message : String(err);
     return {
       ok: false,
@@ -774,6 +917,18 @@ export async function generateAgreementDraftWithGemini(params: {
 
   const ai = getAiClient();
   if (!ai) {
+    if (isGroqConfigured()) {
+      try {
+        const groqOut = await generateAgreementWithGroq({ ...params, localLang: targetLang });
+        return {
+          ...groqOut,
+          bannerCode: 'AGREEMENT_NON_BINDING_BANNER',
+          fallbackUsed: true,
+        };
+      } catch {
+        // fall through
+      }
+    }
     return {
       englishDraft: '',
       localDraft: '',
@@ -817,6 +972,18 @@ Write "localDraft" strictly in ${langLabel}${params.dialectStyle ? ` (${params.d
     });
 
     if (!validated.ok) {
+      if (isGroqConfigured()) {
+        try {
+          const groqOut = await generateAgreementWithGroq({ ...params, localLang: targetLang });
+          return {
+            ...groqOut,
+            bannerCode: 'AGREEMENT_NON_BINDING_BANNER',
+            fallbackUsed: true,
+          };
+        } catch {
+          // fall through
+        }
+      }
       return {
         englishDraft: '',
         localDraft: '',
@@ -827,6 +994,18 @@ Write "localDraft" strictly in ${langLabel}${params.dialectStyle ? ` (${params.d
 
     return validated.data;
   } catch (err: unknown) {
+    if (isGroqConfigured()) {
+      try {
+        const groqOut = await generateAgreementWithGroq({ ...params, localLang: targetLang });
+        return {
+          ...groqOut,
+          bannerCode: 'AGREEMENT_NON_BINDING_BANNER',
+          fallbackUsed: true,
+        };
+      } catch {
+        // fall through
+      }
+    }
     const msg = err instanceof Error ? err.message : String(err);
     return {
       englishDraft: '',

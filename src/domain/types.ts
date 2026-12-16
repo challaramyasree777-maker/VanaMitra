@@ -353,6 +353,9 @@ export interface SoilAnalysis {
     organicCarbonGKg?: number;
     organicCarbonGkg?: number;
     nitrogenCgkg?: number;
+    soilTempC?: number;
+    soilMoisture0to1cm?: number;
+    soilMoisture3to9cm?: number;
     cecCmolkg?: number;
     bulkDensity?: number;
     disclaimer?: string;

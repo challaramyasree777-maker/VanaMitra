@@ -13,6 +13,7 @@ import {
   Flag,
   HelpCircle,
   Landmark,
+  LocateFixed,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -43,6 +44,7 @@ import {
 import { getEffectiveFarmerUid, getFirstRunChecklist } from '../../domain/modeState';
 import { LGD_LOCATIONS } from '../../domain/seedData';
 import { apiClient, compressImageUnder300KB } from '../../services/apiClient';
+import { CameraCaptureButton, CapturedPhotoPayload } from '../common/CameraCaptureButton';
 import { useApp } from '../../context/AppContext';
 import { useRegisterAction } from '../../voice/VoiceContext';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
@@ -216,6 +218,60 @@ export const FarmerWorkspace: React.FC = () => {
     lat: 12.5218,
     lng: 76.8951,
   });
+  const [parcelGpsBusy, setParcelGpsBusy] = useState(false);
+  const [parcelGpsMsg, setParcelGpsMsg] = useState<string | null>(null);
+
+  const handleUseParcelGps = () => {
+    if (!navigator.geolocation) {
+      setParcelGpsMsg(t('common.gps_unavailable'));
+      return;
+    }
+    setParcelGpsBusy(true);
+    setParcelGpsMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        setPinCoords({ lat, lng });
+        try {
+          const geo = await apiClient.reverseGeocode(lat, lng);
+          if (geo && geo.ok) {
+            const matchedState = LGD_LOCATIONS.find(
+              (s) => s.state.toLowerCase() === (geo.state || '').toLowerCase()
+            );
+            if (matchedState) {
+              setNewState(matchedState.state);
+              const matchedDist = matchedState.districts.find(
+                (d) =>
+                  d.name.toLowerCase() === (geo.district || '').toLowerCase() ||
+                  (geo.district || '').toLowerCase().includes(d.name.toLowerCase())
+              );
+              setNewDistrict(matchedDist ? matchedDist.name : geo.district || matchedState.districts[0].name);
+            } else if (geo.state) {
+              setNewState(geo.state);
+              if (geo.district) setNewDistrict(geo.district);
+            }
+            if (geo.taluk) setNewTaluk(geo.taluk);
+            if (geo.village) setNewVillage(geo.village);
+            setParcelGpsMsg(
+              geo.displayName || `${geo.village || geo.taluk || geo.district}, ${geo.state}`
+            );
+          } else {
+            setParcelGpsMsg(`${lat}, ${lng}`);
+          }
+        } catch {
+          setParcelGpsMsg(`${lat}, ${lng}`);
+        } finally {
+          setParcelGpsBusy(false);
+        }
+      },
+      () => {
+        setParcelGpsBusy(false);
+        setParcelGpsMsg(t('common.gps_permission_denied'));
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
 
   // Lease out explainer sheet
   const [leaseSheetOpen, setLeaseSheetOpen] = useState(false);
@@ -247,19 +303,39 @@ export const FarmerWorkspace: React.FC = () => {
     [activeParcel, soilAnalyses]
   );
 
-  const handleSoilPhotoUpload = async (
-    file: File | undefined,
+  const processSoilPayload = async (
+    base64: string,
+    mimeType: string,
+    kb: number,
     mode: 'soil_photo' | 'shc_extract'
   ) => {
-    if (!file || !activeParcel) return;
+    if (!activeParcel) return;
     setSoilBusy(true);
     setSoilStatusMsg(null);
     try {
-      const { base64, mimeType, kb } = await compressImageUnder300KB(file);
-      const [aiRes, gridsRes] = await Promise.all([
-        apiClient.analyzeSoilImage(base64, mimeType, mode, language),
-        apiClient.fetchSoilGrids(activeParcel.approxLat, activeParcel.approxLng).catch(() => null),
-      ]);
+      const gridsRes = await apiClient
+        .fetchSoilGrids(activeParcel.approxLat, activeParcel.approxLng)
+        .catch(() => null);
+
+      const regionalSoilContext = {
+        ph: gridsRes?.ph,
+        clayPct: gridsRes?.clayPct,
+        sandPct: gridsRes?.sandPct,
+        organicCarbonGkg: gridsRes?.organicCarbonGkg,
+        soilTempC: gridsRes?.soilTempC,
+        soilMoisture0to1cm: gridsRes?.soilMoisture0to1cm,
+        soilMoisture3to9cm: gridsRes?.soilMoisture3to9cm,
+        locationLabel: `${activeParcel.village}, ${activeParcel.district}, ${activeParcel.state}`,
+      };
+
+      const aiRes = await apiClient.analyzeSoilImage(
+        base64,
+        mimeType,
+        mode,
+        language,
+        undefined,
+        regionalSoilContext
+      );
 
       if (aiRes?.error) {
         setSoilStatusMsg(aiRes.error);
@@ -292,7 +368,7 @@ export const FarmerWorkspace: React.FC = () => {
             'Combine organic compost with a Soil Health Card lab test before buying fertiliser.',
         };
         await saveSoilAnalysis(record);
-        setSoilStatusMsg(`Saved AI visual check (${kb} KB) + SoilGrids 250 m regional baseline.`);
+        setSoilStatusMsg(`Saved AI visual check (${kb} KB) + SoilGrids 250 m & Open-Meteo telemetry.`);
       } else if (mode === 'shc_extract' && !aiRes?.error) {
         if (aiRes.ph) setShcPh(String(aiRes.ph));
         if (aiRes.nitrogenKgHa) setShcN(String(aiRes.nitrogenKgHa));
@@ -307,6 +383,23 @@ export const FarmerWorkspace: React.FC = () => {
     } finally {
       setSoilBusy(false);
     }
+  };
+
+  const handleSoilPhotoUpload = async (
+    file: File | undefined,
+    mode: 'soil_photo' | 'shc_extract'
+  ) => {
+    if (!file || !activeParcel) return;
+    const { base64, mimeType, kb } = await compressImageUnder300KB(file);
+    await processSoilPayload(base64, mimeType, kb, mode);
+  };
+
+  const handleSoilCapturedPayload = async (
+    payload: CapturedPhotoPayload,
+    mode: 'soil_photo' | 'shc_extract'
+  ) => {
+    const kb = Math.max(1, Math.round((payload.base64.length * 0.75) / 1024));
+    await processSoilPayload(payload.base64, payload.mimeType, kb, mode);
   };
 
   const handleSaveShcManual = async () => {
@@ -411,6 +504,71 @@ export const FarmerWorkspace: React.FC = () => {
   }, [activeParcel]);
 
   const [mandiUnit, setMandiUnit] = useState<'qtl' | 'kg'>('qtl');
+  const [mandiState, setMandiState] = useState<string>(
+    activeParcel?.state || user?.state || 'Karnataka'
+  );
+  const [mandiCommodityFilter, setMandiCommodityFilter] = useState<string>('');
+  const [mandiRefreshing, setMandiRefreshing] = useState(false);
+  const [customMandiRows, setCustomMandiRows] = useState<typeof mandiPrices | null>(null);
+  const [nearbyMandis, setNearbyMandis] = useState<
+    Array<{ id: string; name: string; type: string; lat: number; lng: number }>
+  >([]);
+  const [nearbyMandisLoading, setNearbyMandisLoading] = useState(false);
+
+  const displayedMandiPrices = useMemo(() => {
+    const base = customMandiRows ?? mandiPrices;
+    const q = mandiCommodityFilter.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (m) =>
+        m.commodity.toLowerCase().includes(q) ||
+        m.market.toLowerCase().includes(q) ||
+        m.district.toLowerCase().includes(q)
+    );
+  }, [customMandiRows, mandiPrices, mandiCommodityFilter]);
+
+  const handleRefreshMandi = async (targetState = mandiState) => {
+    setMandiRefreshing(true);
+    try {
+      const res = await apiClient.fetchMandiPrices(
+        targetState,
+        mandiCommodityFilter.trim() || undefined
+      );
+      if (Array.isArray(res?.items) && res.items.length > 0) {
+        setCustomMandiRows(res.items);
+      }
+    } catch {
+      // keep existing rows
+    } finally {
+      setMandiRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSection !== 'ledger' || !activeParcel) return;
+    let cancelled = false;
+    setNearbyMandisLoading(true);
+    apiClient
+      .fetchFacilities(activeParcel.approxLat, activeParcel.approxLng)
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.items) ? res.items : [];
+        const mandisOnly = list.filter(
+          (f: { type?: string; name?: string }) =>
+            /mandi|market|apmc/i.test(`${f.type || ''} ${f.name || ''}`)
+        );
+        setNearbyMandis((mandisOnly.length > 0 ? mandisOnly : list).slice(0, 6));
+      })
+      .catch(() => {
+        if (!cancelled) setNearbyMandis([]);
+      })
+      .finally(() => {
+        if (!cancelled) setNearbyMandisLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSection, activeParcel?.approxLat, activeParcel?.approxLng]);
   const profitSummary = useMemo(() => calculateCostAndProfit(costInput), [costInput]);
   const profitPercentiles = useMemo(() => calculateProfitPercentiles(costInput), [costInput]);
   const scenarioChartData = [
@@ -438,12 +596,11 @@ export const FarmerWorkspace: React.FC = () => {
     activeParcel?.currentCrop || 'Finger Millet (Ragi)'
   );
 
-  const handleLeafUpload = async (file: File | undefined) => {
-    if (!file || !activeParcel) return;
+  const processLeafPayload = async (base64: string, mimeType: string) => {
+    if (!activeParcel) return;
     setDiseaseBusy(true);
     setDiseaseError(null);
     try {
-      const { base64, mimeType } = await compressImageUnder300KB(file);
       const res = await apiClient.analyzeCropHealth(base64, mimeType, diseaseCrop, language);
       if (res?.error) {
         setDiseaseError(res.error);
@@ -469,6 +626,16 @@ export const FarmerWorkspace: React.FC = () => {
     } finally {
       setDiseaseBusy(false);
     }
+  };
+
+  const handleLeafUpload = async (file: File | undefined) => {
+    if (!file || !activeParcel) return;
+    const { base64, mimeType } = await compressImageUnder300KB(file);
+    await processLeafPayload(base64, mimeType);
+  };
+
+  const handleLeafCapturedPayload = async (payload: CapturedPhotoPayload) => {
+    await processLeafPayload(payload.base64, payload.mimeType);
   };
 
   // Diary & Expenses State
@@ -1114,7 +1281,26 @@ export const FarmerWorkspace: React.FC = () => {
 
             {showAddParcel && (
               <Card variant="tint" padding="md" className="space-y-4">
-                <h2 className="font-bold text-base">{t('farmer.registerPlotTitle')}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-bold text-base">{t('farmer.registerPlotTitle')}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="compact"
+                      disabled={parcelGpsBusy}
+                      onClick={handleUseParcelGps}
+                    >
+                      <LocateFixed className="w-4 h-4 shrink-0" />
+                      <span>
+                        {parcelGpsBusy ? t('common.detecting_location') : t('common.use_current_location')}
+                      </span>
+                    </Button>
+                    {parcelGpsMsg && (
+                      <span className="text-xs text-[#1B5E20] font-medium">{parcelGpsMsg}</span>
+                    )}
+                  </div>
+                </div>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
                   <Field label={t('farmer.plotNameLabel')} htmlFor="new-plot-name">
                     <input
@@ -1141,6 +1327,9 @@ export const FarmerWorkspace: React.FC = () => {
                       }}
                       className={INPUT_CLASS}
                     >
+                      {!LGD_LOCATIONS.some((s) => s.state === newState) && newState && (
+                        <option key={newState} value={newState}>{newState}</option>
+                      )}
                       {LGD_LOCATIONS.map((s) => (
                         <option key={s.state}>{s.state}</option>
                       ))}
@@ -1161,6 +1350,9 @@ export const FarmerWorkspace: React.FC = () => {
                       }}
                       className={INPUT_CLASS}
                     >
+                      {!stateObj.districts.some((d) => d.name === newDistrict) && newDistrict && (
+                        <option key={newDistrict} value={newDistrict}>{newDistrict}</option>
+                      )}
                       {stateObj.districts.map((d) => (
                         <option key={d.name}>{d.name}</option>
                       ))}
@@ -1178,6 +1370,9 @@ export const FarmerWorkspace: React.FC = () => {
                       }}
                       className={INPUT_CLASS}
                     >
+                      {!distObj.taluks.some((tk) => tk.name === newTaluk) && newTaluk && (
+                        <option key={newTaluk} value={newTaluk}>{newTaluk}</option>
+                      )}
                       {distObj.taluks.map((tk) => (
                         <option key={tk.name}>{tk.name}</option>
                       ))}
@@ -1190,6 +1385,9 @@ export const FarmerWorkspace: React.FC = () => {
                       onChange={(e) => setNewVillage(e.target.value)}
                       className={INPUT_CLASS}
                     >
+                      {!talukObj.villages.some((v) => v === newVillage) && newVillage && (
+                        <option key={newVillage} value={newVillage}>{newVillage}</option>
+                      )}
                       {talukObj.villages.map((v) => (
                         <option key={v}>{v}</option>
                       ))}
@@ -1404,7 +1602,7 @@ export const FarmerWorkspace: React.FC = () => {
                     <SoilLayersSvg soilClass={activeParcel.soilType} />
 
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
-                      <label className="rounded-2xl border border-dashed border-[#1B5E20] bg-[#FAF6EC] p-4 flex flex-col gap-2 cursor-pointer">
+                      <div className="rounded-2xl border border-dashed border-[#1B5E20] bg-[#FAF6EC] p-4 flex flex-col gap-3">
                         <div className="flex items-center gap-2 font-bold text-[#1B5E20]">
                           <Camera className="w-5 h-5 shrink-0" />
                           <span>{t('farmer.uploadSoilPhotoTitle')}</span>
@@ -1412,17 +1610,13 @@ export const FarmerWorkspace: React.FC = () => {
                         <span className="text-xs text-[#526050]">
                           {t('farmer.uploadSoilPhotoDesc')}
                         </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) =>
-                            handleSoilPhotoUpload(e.target.files?.[0], 'soil_photo')
-                          }
-                          className="text-xs"
+                        <CameraCaptureButton
+                          disabled={soilBusy}
+                          onCapture={(payload) => handleSoilCapturedPayload(payload, 'soil_photo')}
                         />
-                      </label>
+                      </div>
 
-                      <label className="rounded-2xl border border-dashed border-[#6D4C41] bg-[#FAF6EC] p-4 flex flex-col gap-2 cursor-pointer">
+                      <div className="rounded-2xl border border-dashed border-[#6D4C41] bg-[#FAF6EC] p-4 flex flex-col gap-3">
                         <div className="flex items-center gap-2 font-bold text-[#6D4C41]">
                           <FilePlus2 className="w-5 h-5 shrink-0" />
                           <span>{t('farmer.uploadShcTitle')}</span>
@@ -1430,15 +1624,11 @@ export const FarmerWorkspace: React.FC = () => {
                         <span className="text-xs text-[#526050]">
                           {t('farmer.uploadShcDesc')}
                         </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) =>
-                            handleSoilPhotoUpload(e.target.files?.[0], 'shc_extract')
-                          }
-                          className="text-xs"
+                        <CameraCaptureButton
+                          disabled={soilBusy}
+                          onCapture={(payload) => handleSoilCapturedPayload(payload, 'shc_extract')}
                         />
-                      </label>
+                      </div>
                     </div>
 
                     {soilBusy && (
@@ -1579,6 +1769,21 @@ export const FarmerWorkspace: React.FC = () => {
                                   sand: item.regionalDataset.sandPct ?? '—',
                                 })}
                               </div>
+                              {(typeof item.regionalDataset.soilTempC === 'number' ||
+                                typeof item.regionalDataset.soilMoisture0to1cm === 'number') && (
+                                <div className="text-xs text-[#1565C0] font-medium tabular-nums">
+                                  {typeof item.regionalDataset.soilTempC === 'number'
+                                    ? `${t('farmer.soilTempLabel')}: ${item.regionalDataset.soilTempC}°C`
+                                    : ''}
+                                  {typeof item.regionalDataset.soilTempC === 'number' &&
+                                  typeof item.regionalDataset.soilMoisture0to1cm === 'number'
+                                    ? ' · '
+                                    : ''}
+                                  {typeof item.regionalDataset.soilMoisture0to1cm === 'number'
+                                    ? `${t('farmer.soilMoistureLabel')}: ${Math.round(item.regionalDataset.soilMoisture0to1cm * 100)}%`
+                                    : ''}
+                                </div>
+                              )}
                               <div className="text-xs text-[#9A6700]">
                                 {t('farmer.regionalEstimateNote')}
                               </div>
@@ -1657,18 +1862,16 @@ export const FarmerWorkspace: React.FC = () => {
                         className={INPUT_CLASS}
                       />
                     </Field>
-                    <label className="rounded-xl border border-dashed border-[#1B5E20] bg-[#FAF6EC] p-3.5 text-sm font-semibold text-[#1B5E20] cursor-pointer">
-                      <span className="flex items-center gap-2">
+                    <div className="rounded-xl border border-dashed border-[#1B5E20] bg-[#FAF6EC] p-3.5 space-y-2">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-[#1B5E20]">
                         <Camera className="w-4 h-4 shrink-0" />
                         <span>{t('farmer.uploadLeafTitle')}</span>
                       </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleLeafUpload(e.target.files?.[0])}
-                        className="mt-2 block w-full text-xs text-[#526050]"
+                      <CameraCaptureButton
+                        disabled={diseaseBusy}
+                        onCapture={handleLeafCapturedPayload}
                       />
-                    </label>
+                    </div>
                   </div>
 
                   {diseaseBusy && (
@@ -2658,22 +2861,95 @@ export const FarmerWorkspace: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2.5 items-end">
+                  <Field label={t('onboarding.stateLabel')}>
+                    <select
+                      value={mandiState}
+                      onChange={(e) => {
+                        setMandiState(e.target.value);
+                        void handleRefreshMandi(e.target.value);
+                      }}
+                      className={INPUT_CLASS}
+                    >
+                      {LGD_LOCATIONS.map((s) => (
+                        <option key={s.state} value={s.state}>
+                          {s.state}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={t('market.filterCommodity')}>
+                    <input
+                      type="text"
+                      value={mandiCommodityFilter}
+                      onChange={(e) => setMandiCommodityFilter(e.target.value)}
+                      placeholder={t('market.filterCommodityPlaceholder')}
+                      className={INPUT_CLASS}
+                    />
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={mandiRefreshing}
+                    onClick={() => handleRefreshMandi(mandiState)}
+                  >
+                    <RefreshCw className={`w-4 h-4 shrink-0 ${mandiRefreshing ? 'animate-spin' : ''}`} />
+                    <span>{t('market.refreshPrices')}</span>
+                  </Button>
+                </div>
+
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
-                  {mandiPrices.map((m) => {
+                  {displayedMandiPrices.map((m) => {
                     const matchingRate = procurementRates.find((r) =>
                       r.crop.toLowerCase().includes(m.commodity.split(' ')[0].toLowerCase())
                     );
+                    const matchingMsp = mspTable.find((msp) =>
+                      m.commodity.toLowerCase().includes(msp.crop.split(' ')[0].toLowerCase()) ||
+                      msp.crop.toLowerCase().includes(m.commodity.split(' ')[0].toLowerCase())
+                    );
+                    const mspDeltaPct =
+                      matchingMsp && matchingMsp.mspInrPerQuintal > 0
+                        ? Math.round(
+                            ((m.modalPrice - matchingMsp.mspInrPerQuintal) /
+                              matchingMsp.mspInrPerQuintal) *
+                              1000
+                          ) / 10
+                        : null;
                     const spread = calculatePriceSpread(m.modalPrice, matchingRate?.ratePerQuintalInr);
                     return (
                       <Card key={m.id} variant="tint" padding="sm" className="space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-base">{m.commodity}</span>
-                          <DataBadge
-                            status={m.isDemo ? 'SAMPLE' : isOnline ? 'LIVE' : 'CACHED'}
-                            source={m.market}
-                            asOf={m.arrivalDate}
-                            compact
-                          />
+                          <div className="flex items-center gap-1.5">
+                            {mspDeltaPct !== null && (
+                              <span
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                                  mspDeltaPct >= 0
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-red-100 text-red-800'
+                                }`}
+                              >
+                                {mspDeltaPct >= 0 ? `+${mspDeltaPct}%` : `${mspDeltaPct}%`} MSP
+                              </span>
+                            )}
+                            <DataBadge
+                              status={m.isDemo ? 'SAMPLE' : isOnline ? 'LIVE' : 'CACHED'}
+                              source={m.market}
+                              asOf={m.arrivalDate}
+                              compact
+                            />
+                          </div>
+                        </div>
+                        <div className="text-xs text-[#526050] flex flex-wrap items-center justify-between gap-1">
+                          <span>
+                            {m.district}, {m.state}
+                          </span>
+                          <span className="tabular-nums">
+                            {mandiUnit === 'kg'
+                              ? `${formatINR(Math.round((m.minPrice / 100) * 10) / 10)}–${formatINR(Math.round((m.maxPrice / 100) * 10) / 10)}/kg`
+                              : `${formatINR(m.minPrice)}–${formatINR(m.maxPrice)}${t('common.perQtl')}`}
+                          </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <Card padding="sm">
@@ -2709,6 +2985,39 @@ export const FarmerWorkspace: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {activeParcel && (
+                  <div className="pt-2 border-t border-[#E2DFD5] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#1A2419]">
+                        {t('market.nearbyMandisTitle')}
+                      </span>
+                      <DataBadge
+                        status={nearbyMandis.length > 0 ? 'LIVE' : 'UNAVAILABLE'}
+                        source="OpenStreetMap Overpass"
+                        asOf={lastDataUpdatedAt}
+                        compact
+                      />
+                    </div>
+                    {nearbyMandisLoading ? (
+                      <div className="text-xs text-[#526050]">{t('common.detecting_location')}</div>
+                    ) : nearbyMandis.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {nearbyMandis.map((nm) => (
+                          <span
+                            key={nm.id}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DFD5] bg-[#FAF6EC] px-3 py-1.5 text-xs font-medium text-[#1A2419]"
+                          >
+                            <span className="font-semibold">{nm.name}</span>
+                            <span className="text-[#526050]">({nm.type})</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-[#526050]">{t('market.noNearbyMandis')}</div>
+                    )}
+                  </div>
+                )}
               </Card>
 
               <Card className="space-y-4">

@@ -375,28 +375,57 @@ export async function fetchParcelWeather(lat: number, lng: number) {
 }
 
 export async function fetchSoilGridsEstimate(lat: number, lng: number) {
-  try {
-    const url = `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lng.toFixed(4)}&lat=${lat.toFixed(4)}&property=sand&property=silt&property=clay&property=phh2o&property=soc&property=nitrogen&depth=0-30cm&value=mean`;
-    const resp = await fetch(url, { signal: AbortSignal.timeout(6000) });
-    if (!resp.ok) throw new Error(`SoilGrids HTTP ${resp.status}`);
-    const data = (await resp.json()) as {
-      properties?: {
-        layers?: Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
+  const [sgRes, omSoilRes] = await Promise.allSettled([
+    (async () => {
+      const url = `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lng.toFixed(4)}&lat=${lat.toFixed(4)}&property=sand&property=silt&property=clay&property=phh2o&property=soc&property=nitrogen&depth=0-30cm&value=mean`;
+      const resp = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!resp.ok) throw new Error(`SoilGrids HTTP ${resp.status}`);
+      const data = (await resp.json()) as {
+        properties?: {
+          layers?: Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
+        };
       };
-    };
-    const layers = data.properties?.layers || [];
-    const pick = (name: string) => layers.find((l) => l.name === name)?.depths?.[0]?.values?.mean;
-    const sand = pick('sand');
-    const silt = pick('silt');
-    const clay = pick('clay');
-    const phRaw = pick('phh2o');
-    const socRaw = pick('soc');
-    const nRaw = pick('nitrogen');
+      const layers = data.properties?.layers || [];
+      const pick = (name: string) => layers.find((l) => l.name === name)?.depths?.[0]?.values?.mean;
+      const sand = pick('sand');
+      const silt = pick('silt');
+      const clay = pick('clay');
+      const phRaw = pick('phh2o');
+      const socRaw = pick('soc');
+      const nRaw = pick('nitrogen');
+      if (sand === undefined && phRaw === undefined) throw new Error('SoilGrids empty');
+      return {
+        sandPct: sand !== undefined ? Math.round(sand / 10) : undefined,
+        siltPct: silt !== undefined ? Math.round(silt / 10) : undefined,
+        clayPct: clay !== undefined ? Math.round(clay / 10) : undefined,
+        ph: phRaw !== undefined ? Math.round((phRaw / 10) * 10) / 10 : undefined,
+        organicCarbonGkg: socRaw !== undefined ? Math.round((socRaw / 10) * 10) / 10 : undefined,
+        nitrogenCgkg: nRaw,
+      };
+    })(),
+    (async () => {
+      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=soil_temperature_0cm,soil_moisture_0_to_1cm,soil_moisture_3_to_9cm`;
+      const resp = await fetch(omUrl, { signal: AbortSignal.timeout(5000) });
+      if (!resp.ok) throw new Error(`Open-Meteo Soil HTTP ${resp.status}`);
+      const json = (await resp.json()) as {
+        current?: {
+          soil_temperature_0cm?: number;
+          soil_moisture_0_to_1cm?: number;
+          soil_moisture_3_to_9cm?: number;
+        };
+      };
+      return {
+        soilTempC: json.current?.soil_temperature_0cm,
+        soilMoisture0to1cm: json.current?.soil_moisture_0_to_1cm,
+        soilMoisture3to9cm: json.current?.soil_moisture_3_to_9cm,
+      };
+    })(),
+  ]);
 
-    if (sand === undefined && phRaw === undefined) {
-      throw new Error('SoilGrids empty');
-    }
+  const sg = sgRes.status === 'fulfilled' ? sgRes.value : null;
+  const om = omSoilRes.status === 'fulfilled' ? omSoilRes.value : null;
 
+  if (sg || om) {
     const nowIso = new Date().toISOString();
     sourceStatusMap.set('soilgrids', {
       ...sourceStatusMap.get('soilgrids')!,
@@ -404,30 +433,81 @@ export async function fetchSoilGridsEstimate(lat: number, lng: number) {
       freshnessBadge: 'LIVE',
       lastSuccessfulUpdate: nowIso,
     });
-
     return {
       available: true,
       freshnessStatus: 'LIVE' as const,
-      sourceName: 'ISRIC SoilGrids v2.0 (250 m)',
+      sourceName: sg && om
+        ? 'ISRIC SoilGrids v2.0 (250 m) + Open-Meteo Soil'
+        : sg
+          ? 'ISRIC SoilGrids v2.0 (250 m)'
+          : 'Open-Meteo Live Soil Telemetry (9 km)',
       sourceKey: 'sources.soilgrids.estimateLabel',
-      resolution: '250 m',
+      resolution: sg ? '250 m' : '9 km',
       observedAt: nowIso.slice(0, 10),
-      sandPct: sand !== undefined ? Math.round(sand / 10) : undefined,
-      siltPct: silt !== undefined ? Math.round(silt / 10) : undefined,
-      clayPct: clay !== undefined ? Math.round(clay / 10) : undefined,
-      ph: phRaw !== undefined ? Math.round((phRaw / 10) * 10) / 10 : undefined,
-      organicCarbonGkg: socRaw !== undefined ? Math.round((socRaw / 10) * 10) / 10 : undefined,
-      nitrogenCgkg: nRaw,
+      ...(sg || {}),
+      ...(om || {}),
+    };
+  }
+
+  return {
+    available: false,
+    freshnessStatus: 'UNAVAILABLE' as const,
+    sourceName: 'ISRIC SoilGrids v2.0 (250 m)',
+    sourceKey: 'sources.soilgrids.estimateLabel',
+    resolution: '250 m',
+    observedAt: 'unavailable',
+    unavailableReasonCode: 'SOILGRIDS_UNAVAILABLE',
+  };
+}
+
+export async function reverseGeocodeIndia(lat: number, lng: number) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&zoom=14&addressdetails=1`;
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': 'VanaMitra/1.0 (https://vanamitra.app)' },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) throw new Error(`Nominatim HTTP ${resp.status}`);
+    const data = (await resp.json()) as {
+      display_name?: string;
+      address?: {
+        state?: string;
+        state_district?: string;
+        county?: string;
+        city?: string;
+        town?: string;
+        village?: string;
+        suburb?: string;
+        hamlet?: string;
+      };
+    };
+    const addr = data.address || {};
+    const state = addr.state || '';
+    const district = (addr.state_district || addr.county || addr.city || '').replace(/\s+District$/i, '').trim();
+    const taluk = (addr.county || addr.town || '').replace(/\s+Taluk$/i, '').trim();
+    const village = addr.village || addr.hamlet || addr.suburb || addr.town || addr.city || '';
+    return {
+      ok: true,
+      lat,
+      lng,
+      state,
+      district,
+      taluk,
+      village,
+      displayName: data.display_name || `${village}, ${district}, ${state}`,
+      source: 'OpenStreetMap Nominatim',
     };
   } catch {
     return {
-      available: false,
-      freshnessStatus: 'UNAVAILABLE' as const,
-      sourceName: 'ISRIC SoilGrids v2.0 (250 m)',
-      sourceKey: 'sources.soilgrids.estimateLabel',
-      resolution: '250 m',
-      observedAt: 'unavailable',
-      unavailableReasonCode: 'SOILGRIDS_UNAVAILABLE',
+      ok: false,
+      lat,
+      lng,
+      state: '',
+      district: '',
+      taluk: '',
+      village: '',
+      displayName: '',
+      source: 'OpenStreetMap Nominatim',
     };
   }
 }

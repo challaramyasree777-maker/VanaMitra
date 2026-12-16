@@ -141,7 +141,17 @@
     "automated": "ഓട്ടോമേറ്റഡ്",
     "indicative": "സൂചകം",
     "acre": "ഏക്കർ",
-    "year": "വർഷം"
+    "year": "വർഷം",
+    "use_camera": "ക്യാമറ ഉപയോഗിക്കുക",
+    "upload_photo": "ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക",
+    "camera_unavailable": "ഈ ഉപകരണത്തിൽ ലൈവ് ക്യാമറ ലഭ്യമല്ല. ദയവായി ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക.",
+    "camera_permission_denied": "ക്യാമറ അനുമതി നിരസിച്ചു. അനുമതി നൽകുക അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക.",
+    "flip_camera": "ക്യാമറ മാറ്റുക",
+    "capture_photo": "ഫോട്ടോ എടുക്കുക",
+    "use_current_location": "എന്റെ നിലവിലെ സ്ഥലം ഉപയോഗിക്കുക",
+    "detecting_location": "സ്ഥലം കണ്ടെത്തുന്നു…",
+    "gps_unavailable": "ഈ ബ്രൗസറിൽ GPS ലഭ്യമല്ല.",
+    "gps_permission_denied": "സ്ഥല അനുമതി നിരസിച്ചു. സംസ്ഥാനവും ജില്ലയും തിരഞ്ഞെടുക്കുക."
   },
   "shell": {
     "enterPinTitle": "4-അക്ക ആപ്പ് PIN നൽകുക",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "നിരസിക്കുക",
     "openRequestsTitle": "കമ്പനി വാങ്ങൽ ആവശ്യങ്ങൾ",
     "noOpenRequests": "നിലവിൽ വാങ്ങൽ ആവശ്യങ്ങളൊന്നുമില്ല.",
-    "deliveryWindow": "വിതരണ സമയം"
+    "deliveryWindow": "വിതരണ സമയം",
+    "filterCommodity": "വിള / മണ്ടി തിരയുക",
+    "filterCommodityPlaceholder": "ഉദാ: റാഗി, ചോളം, തക്കാളി…",
+    "refreshPrices": "തത്സമയ വില പുതുക്കുക",
+    "nearbyMandisTitle": "അടുത്തുള്ള മണ്ടികൾ (OpenStreetMap)",
+    "noNearbyMandis": "25 കി.മീ ചുറ്റളവിൽ മണ്ടി കണ്ടെത്തിയില്ല — മുകളിലെ വിലകൾ കാണുക."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (മികച്ച വില / ഏക്കർ)",
     "riskBandLabel": "അപകട സാധ്യത",
     "mandiUnitQtl": "₹ / ക്വിന്റൽ",
-    "mandiUnitKg": "₹ / കിലോ"
+    "mandiUnitKg": "₹ / കിലോ",
+    "soilTempLabel": "മേൽമണ്ണ് താപനില",
+    "soilMoistureLabel": "മേൽമണ്ണ് ഈർപ്പം"
   },
   "seeker": {
     "headerTitle": "ഭൂമിയും കൃഷി പങ്കാളിത്തവും കണ്ടെത്തുക",

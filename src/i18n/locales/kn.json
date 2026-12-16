@@ -141,7 +141,17 @@
     "automated": "ಸ್ವಯಂಚಾಲಿತ",
     "indicative": "ಸೂಚಕ",
     "acre": "ಎಕರೆ",
-    "year": "ವರ್ಷ"
+    "year": "ವರ್ಷ",
+    "use_camera": "ಕ್ಯಾಮೆರಾ ಬಳಸಿ",
+    "upload_photo": "ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    "camera_unavailable": "ಈ ಸಾಧನದಲ್ಲಿ ಲೈವ್ ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+    "camera_permission_denied": "ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಅನುಮತಿ ನೀಡಿ ಅಥವಾ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+    "flip_camera": "ಕ್ಯಾಮೆರಾ ತಿರುಗಿಸಿ",
+    "capture_photo": "ಫೋಟೋ ತೆಗೆಯಿರಿ",
+    "use_current_location": "ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ",
+    "detecting_location": "ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
+    "gps_unavailable": "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ GPS ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ.",
+    "gps_permission_denied": "ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ರಾಜ್ಯ ಮತ್ತು ಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
   },
   "shell": {
     "enterPinTitle": "4-ಅಂಕಿಯ ಆಪ್ ಪಿನ್ ನಮೂದಿಸಿ",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "ತಿರಸ್ಕರಿಸಿ",
     "openRequestsTitle": "ಕಂಪನಿ ಖರೀದಿ ಬೇಡಿಕೆಗಳು",
     "noOpenRequests": "ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಖರೀದಿ ಬೇಡಿಕೆಗಳಿಲ್ಲ.",
-    "deliveryWindow": "ವಿತರಣಾ ಅವಧಿ"
+    "deliveryWindow": "ವಿತರಣಾ ಅವಧಿ",
+    "filterCommodity": "ಬೆಳೆ / ಮಂಡಿ ಹುಡುಕಿ",
+    "filterCommodityPlaceholder": "ಉದಾ: ರಾಗಿ, ಮೆಕ್ಕೆಜೋಳ, ಟೊಮೆಟೊ…",
+    "refreshPrices": "ಲೈವ್ ದರ ನವೀಕರಿಸಿ",
+    "nearbyMandisTitle": "ಹತ್ತಿರದ ಮಂಡಿಗಳು (OpenStreetMap)",
+    "noNearbyMandis": "25 ಕಿ.ಮೀ ಒಳಗೆ ಮಂಡಿ ಕಂಡುಬಂದಿಲ್ಲ — ಮೇಲಿನ ಪ್ರಾದೇಶಿಕ ದರಗಳನ್ನು ನೋಡಿ."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (ಉತ್ತಮ ದರ / ಎಕರೆ)",
     "riskBandLabel": "ಅಪಾಯದ ಮಟ್ಟ",
     "mandiUnitQtl": "₹ / ಕ್ವಿಂಟಲ್",
-    "mandiUnitKg": "₹ / ಕೆ.ಜಿ"
+    "mandiUnitKg": "₹ / ಕೆ.ಜಿ",
+    "soilTempLabel": "ಮೇಲ್ಮೈ ಮಣ್ಣಿನ ಉಷ್ಣಾಂಶ",
+    "soilMoistureLabel": "ಮೇಲ್ಮೈ ತೇವಾಂಶ"
   },
   "seeker": {
     "headerTitle": "ಭೂಮಿ ಮತ್ತು ಕೃಷಿ ಪಾಲುದಾರಿಕೆ ಹುಡುಕಿ",

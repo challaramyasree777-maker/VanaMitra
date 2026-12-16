@@ -5,6 +5,7 @@ import {
   Building2,
   Check,
   Headphones,
+  LocateFixed,
   MapPin,
   Mic,
   ShieldCheck,
@@ -29,6 +30,7 @@ import {
 } from '../../services/firebaseClient';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { useApp } from '../../context/AppContext';
+import { apiClient } from '../../services/apiClient';
 import { useRegisterAction } from '../../voice/VoiceContext';
 import { BrandLogo } from '../common/BrandLogo';
 import { PWAInstallButton } from '../common/PWAInstallBanner';
@@ -176,6 +178,57 @@ export const OnboardingFlow: React.FC = () => {
   const [talukName, setTalukName] = useState(LGD_LOCATIONS[0].districts[0].taluks[0].name);
   const [villageName, setVillageName] = useState(LGD_LOCATIONS[0].districts[0].taluks[0].villages[0]);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsNotice, setGpsNotice] = useState<string | null>(null);
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsNotice(t('common.gps_unavailable'));
+      return;
+    }
+    setGpsBusy(true);
+    setGpsNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const geo = await apiClient.reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+          if (geo && geo.ok) {
+            const matchedState = LGD_LOCATIONS.find(
+              (s) => s.state.toLowerCase() === (geo.state || '').toLowerCase()
+            );
+            if (matchedState) {
+              setStateName(matchedState.state);
+              const matchedDist = matchedState.districts.find(
+                (d) =>
+                  d.name.toLowerCase() === (geo.district || '').toLowerCase() ||
+                  (geo.district || '').toLowerCase().includes(d.name.toLowerCase())
+              );
+              setDistrictName(matchedDist ? matchedDist.name : geo.district || matchedState.districts[0].name);
+            } else if (geo.state) {
+              setStateName(geo.state);
+              if (geo.district) setDistrictName(geo.district);
+            }
+            if (geo.taluk) setTalukName(geo.taluk);
+            if (geo.village) setVillageName(geo.village);
+            setGpsNotice(
+              geo.displayName || `${geo.village || geo.taluk || geo.district}, ${geo.state}`
+            );
+          } else {
+            setGpsNotice(t('common.gps_unavailable'));
+          }
+        } catch {
+          setGpsNotice(t('common.gps_unavailable'));
+        } finally {
+          setGpsBusy(false);
+        }
+      },
+      () => {
+        setGpsBusy(false);
+        setGpsNotice(t('common.gps_permission_denied'));
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -444,7 +497,8 @@ export const OnboardingFlow: React.FC = () => {
         </div>
       </header>
 
-      <Screen className="pt-4">
+      <main>
+        <Screen className="pt-4">
         {/* Compact Stepper (5 clear steps) */}
         <nav aria-label={t('onboarding.stepsAria')} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {(
@@ -997,6 +1051,22 @@ export const OnboardingFlow: React.FC = () => {
                   </div>
                 </Field>
 
+                <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="compact"
+                    disabled={gpsBusy}
+                    onClick={handleUseCurrentLocation}
+                  >
+                    <LocateFixed className="w-4 h-4 shrink-0" />
+                    <span>{gpsBusy ? t('common.detecting_location') : t('common.use_current_location')}</span>
+                  </Button>
+                  {gpsNotice && (
+                    <span className="text-xs text-[#1B5E20] font-medium">{gpsNotice}</span>
+                  )}
+                </div>
+
                 <Field label={t('onboarding.stateLabel')}>
                   <select
                     value={stateName}
@@ -1009,6 +1079,9 @@ export const OnboardingFlow: React.FC = () => {
                     }}
                     className={INPUT_CLASS}
                   >
+                    {!LGD_LOCATIONS.some((s) => s.state === stateName) && stateName && (
+                      <option value={stateName}>{stateName}</option>
+                    )}
                     {LGD_LOCATIONS.map((s) => (
                       <option key={s.state} value={s.state}>
                         {s.state}
@@ -1030,6 +1103,9 @@ export const OnboardingFlow: React.FC = () => {
                     }}
                     className={INPUT_CLASS}
                   >
+                    {!currentStateObj.districts.some((d) => d.name === districtName) && districtName && (
+                      <option value={districtName}>{districtName}</option>
+                    )}
                     {currentStateObj.districts.map((d) => (
                       <option key={d.name} value={d.name}>
                         {d.name}
@@ -1050,6 +1126,9 @@ export const OnboardingFlow: React.FC = () => {
                     }}
                     className={INPUT_CLASS}
                   >
+                    {!currentDistrictObj.taluks.some((tk) => tk.name === talukName) && talukName && (
+                      <option value={talukName}>{talukName}</option>
+                    )}
                     {currentDistrictObj.taluks.map((tk) => (
                       <option key={tk.name} value={tk.name}>
                         {tk.name}
@@ -1064,6 +1143,9 @@ export const OnboardingFlow: React.FC = () => {
                     onChange={(e) => setVillageName(e.target.value)}
                     className={INPUT_CLASS}
                   >
+                    {!currentTalukObj.villages.some((v) => v === villageName) && villageName && (
+                      <option value={villageName}>{villageName}</option>
+                    )}
                     {currentTalukObj.villages.map((v) => (
                       <option key={v} value={v}>
                         {v}
@@ -1097,7 +1179,8 @@ export const OnboardingFlow: React.FC = () => {
             </form>
           </Card>
         )}
-      </Screen>
+        </Screen>
+      </main>
     </div>
   );
 };

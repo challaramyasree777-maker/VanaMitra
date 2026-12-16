@@ -162,6 +162,18 @@ export const schemas = {
     mode: z.enum(['soil_photo', 'shc_extract']).optional(),
     language: z.string().trim().max(12).optional(),
     dialectStyle: z.string().trim().max(64).optional(),
+    regionalSoilContext: z
+      .object({
+        ph: z.number().optional(),
+        clayPct: z.number().optional(),
+        sandPct: z.number().optional(),
+        organicCarbonGkg: z.number().optional(),
+        soilTempC: z.number().optional(),
+        soilMoisture0to1cm: z.number().optional(),
+        soilMoisture3to9cm: z.number().optional(),
+        locationLabel: z.string().trim().max(160).optional(),
+      })
+      .optional(),
   }),
   cropHealth: z.object({
     imageBase64: z.string().min(16).max(5_500_000),

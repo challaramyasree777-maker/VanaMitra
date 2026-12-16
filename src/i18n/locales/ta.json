@@ -141,7 +141,17 @@
     "automated": "தானியங்கி",
     "indicative": "குறிப்பு",
     "acre": "ஏக்கர்",
-    "year": "ஆண்டு"
+    "year": "ஆண்டு",
+    "use_camera": "கேமராவைப் பயன்படுத்து",
+    "upload_photo": "புகைப்படம் பதிவேற்று",
+    "camera_unavailable": "இந்த சாதனத்தில் நேரடி கேமரா இல்லை. புகைப்படத்தை பதிவேற்றவும்.",
+    "camera_permission_denied": "கேமரா அனுமதி மறுக்கப்பட்டது. அனுமதி அளிக்கவும் அல்லது பதிவேற்றவும்.",
+    "flip_camera": "கேமராவை மாற்று",
+    "capture_photo": "புகைப்படம் எடு",
+    "use_current_location": "என் தற்போதைய இடத்தைப் பயன்படுத்து",
+    "detecting_location": "இடம் கண்டறியப்படுகிறது…",
+    "gps_unavailable": "இந்த உலாவியில் GPS இடம் கிடைக்கவில்லை.",
+    "gps_permission_denied": "இட அனுமதி மறுக்கப்பட்டது. மாநிலம் மற்றும் மாவட்டத்தைத் தேர்ந்தெடுக்கவும்."
   },
   "shell": {
     "enterPinTitle": "4-இலக்க ஆப் PIN உள்ளிடவும்",
@@ -350,7 +360,12 @@
     "rejectOfferBtn": "மறுக்கவும்",
     "openRequestsTitle": "நிறுவன கொள்முதல் தேவைகள்",
     "noOpenRequests": "தற்போது கொள்முதல் தேவைகள் இல்லை.",
-    "deliveryWindow": "விநியோக காலம்"
+    "deliveryWindow": "விநியோக காலம்",
+    "filterCommodity": "பயிர் / மண்டி வடிகட்டி",
+    "filterCommodityPlaceholder": "எ.கா: கேழ்வரகு, மக்காச்சோளம்…",
+    "refreshPrices": "நேரடி விலையைப் புதுப்பி",
+    "nearbyMandisTitle": "அருகிலுள்ள மண்டிகள் (OpenStreetMap)",
+    "noNearbyMandis": "25 கி.மீ சுற்றளவில் மண்டி இல்லை — மேலே உள்ள விலைகளைப் பார்க்கவும்."
   },
   "enum": {
     "season": {
@@ -754,7 +769,9 @@
     "p90ProfitLabel": "P90 (சிறந்த விலை / ஏக்கர்)",
     "riskBandLabel": "ஆபத்து நிலை",
     "mandiUnitQtl": "₹ / குவிண்டால்",
-    "mandiUnitKg": "₹ / கிலோ"
+    "mandiUnitKg": "₹ / கிலோ",
+    "soilTempLabel": "மேற்பரப்பு மண் வெப்பம்",
+    "soilMoistureLabel": "மேல் மண் ஈரப்பதம்"
   },
   "seeker": {
     "headerTitle": "நிலம் & பண்ணைக் கூட்டாண்மை தேடு",
