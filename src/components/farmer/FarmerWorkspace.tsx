@@ -337,43 +337,60 @@ export const FarmerWorkspace: React.FC = () => {
         regionalSoilContext
       );
 
-      if (aiRes?.error) {
-        setSoilStatusMsg(aiRes.error);
+      if (aiRes?.error || aiRes?.errorCode) {
+        setSoilStatusMsg(
+          aiRes.error ||
+            (aiRes.errorCode === 'AUTH_REQUIRED_FOR_MODE'
+              ? t('errors.AUTH_REQUIRED_FOR_MODE', { defaultValue: 'Please sign in to run live AI soil analysis.' })
+              : t(`errors.${aiRes.errorCode}`, { defaultValue: `AI soil check failed (${aiRes.errorCode}).` }))
+        );
+        return;
       }
 
-      if (mode === 'soil_photo' && !aiRes?.error) {
+      const soilData = (aiRes?.parsed && typeof aiRes.parsed === 'object' ? aiRes.parsed : aiRes) as Record<string, unknown>;
+
+      if (mode === 'soil_photo') {
+        const detectedClass = typeof soilData.soilClass === 'string' ? soilData.soilClass.trim() : '';
+        if (!detectedClass) {
+          setSoilStatusMsg(t('errors.AI_UPSTREAM_FAILED', { defaultValue: 'Could not classify soil from this photo. Please try a clearer soil photo.' }));
+          return;
+        }
         const record: SoilAnalysis = {
           id: `soil_${Date.now()}`,
           parcelId: activeParcel.id,
           ownerId: effectiveFarmerUid || 'demo_farmer_landed',
           createdAt: new Date().toISOString(),
           visualObservation: {
-            soilClass: aiRes.soilClass || activeParcel.soilType,
-            texture: aiRes.texture || 'Visual texture estimate',
-            moistureIndicator: aiRes.moistureIndicator || 'Not measured',
-            cracking: aiRes.cracking || 'None observed',
-            colour: aiRes.colour || 'Natural soil tone',
-            organicMatterIndicator: aiRes.organicMatterIndicator || 'Visual indicator only',
-            confidence: Number(aiRes.confidence) || 0.7,
+            soilClass: detectedClass,
+            texture: String(soilData.texture || 'Visual texture estimate'),
+            moistureIndicator: String(soilData.moistureIndicator || 'Not measured'),
+            cracking: String(soilData.cracking || 'None observed'),
+            colour: String(soilData.colour || 'Natural soil tone'),
+            organicMatterIndicator: String(soilData.organicMatterIndicator || 'Visual indicator only'),
+            confidence: Number(soilData.confidence) || 0.7,
             plainExplanation:
-              aiRes.plainExplanation || `Compressed to ${kb} KB and inspected visually.`,
-            limitations: aiRes.limitations || [
-              'Visual soil photos never measure NPK or pH. Confirm with Soil Health Card.',
-            ],
+              String(soilData.plainExplanation || `Compressed to ${kb} KB and inspected visually.`),
+            limitations: Array.isArray(soilData.limitations)
+              ? soilData.limitations.map(String)
+              : [
+                  'Visual soil photos never measure NPK or pH. Confirm with Soil Health Card.',
+                ],
           },
           regionalDataset: gridsRes || undefined,
           userEnteredNotes: soilNotes || undefined,
           recommendation:
-            aiRes.plainExplanation ||
-            'Combine organic compost with a Soil Health Card lab test before buying fertiliser.',
+            String(
+              soilData.plainExplanation ||
+                'Combine organic compost with a Soil Health Card lab test before buying fertiliser.'
+            ),
         };
         await saveSoilAnalysis(record);
         setSoilStatusMsg(`Saved AI visual check (${kb} KB) + SoilGrids 250 m & Open-Meteo telemetry.`);
-      } else if (mode === 'shc_extract' && !aiRes?.error) {
-        if (aiRes.ph) setShcPh(String(aiRes.ph));
-        if (aiRes.nitrogenKgHa) setShcN(String(aiRes.nitrogenKgHa));
-        if (aiRes.phosphorusKgHa) setShcP(String(aiRes.phosphorusKgHa));
-        if (aiRes.potassiumKgHa) setShcK(String(aiRes.potassiumKgHa));
+      } else if (mode === 'shc_extract') {
+        if (soilData.ph) setShcPh(String(soilData.ph));
+        if (soilData.nitrogenKgHa) setShcN(String(soilData.nitrogenKgHa));
+        if (soilData.phosphorusKgHa) setShcP(String(soilData.phosphorusKgHa));
+        if (soilData.potassiumKgHa) setShcK(String(soilData.potassiumKgHa));
         setSoilStatusMsg(
           'Extracted Soil Health Card values below — please verify and tick confirmation before saving.'
         );
@@ -602,21 +619,29 @@ export const FarmerWorkspace: React.FC = () => {
     setDiseaseError(null);
     try {
       const res = await apiClient.analyzeCropHealth(base64, mimeType, diseaseCrop, language);
-      if (res?.error) {
-        setDiseaseError(res.error);
+      if (res?.error || res?.errorCode) {
+        setDiseaseError(
+          res.error ||
+            t(`errors.${res.errorCode}`, { defaultValue: `Crop inspection failed (${res.errorCode}).` })
+        );
         return;
       }
+      const healthData = (res?.parsed && typeof res.parsed === 'object' ? res.parsed : res) as Record<string, unknown>;
       await saveHealthReport({
         id: `hr_${Date.now()}`,
         parcelId: activeParcel.id,
         cropName: diseaseCrop,
         createdAt: new Date().toISOString(),
-        symptomsSummary: res.symptomsSummary || 'Visual leaf inspection uploaded.',
+        symptomsSummary: String(
+          res.symptomsSummary || healthData.visibleEvidence || healthData.possibleIssue || 'Visual leaf inspection uploaded.'
+        ),
         possibilities: Array.isArray(res.possibilities) ? res.possibilities : [],
         safeActions: Array.isArray(res.safeActions) ? res.safeActions : [],
         disclaimer:
-          res.disclaimer ||
-          'Visual inspection suggests possibilities only — never chemical pesticide doses. Check product label, KVK, or call Kisan Call Centre 1800-180-1551.',
+          String(
+            res.disclaimer ||
+              'Visual inspection suggests possibilities only — never chemical pesticide doses. Check product label, KVK, or call Kisan Call Centre 1800-180-1551.'
+          ),
         escalatedToExpert: false,
       });
     } catch {
@@ -2276,7 +2301,7 @@ export const FarmerWorkspace: React.FC = () => {
                       >
                         {crops.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.nameEn} ({t('farmer.waterNeed')}: {c.waterNeed})
+                            {c.nameEn} ({t('farmer.waterNeed')}: {t(`enum.level.${c.waterNeed}`, { defaultValue: c.waterNeed })})
                           </option>
                         ))}
                       </select>
@@ -2475,7 +2500,7 @@ export const FarmerWorkspace: React.FC = () => {
                     />
                     <Stat
                       label={t('farmer.riskBandLabel')}
-                      value={profitPercentiles.riskBand.toUpperCase()}
+                      value={t(`enum.level.${profitPercentiles.riskBand}`, { defaultValue: profitPercentiles.riskBand.toUpperCase() })}
                     />
                   </div>
 
@@ -2631,6 +2656,56 @@ export const FarmerWorkspace: React.FC = () => {
                     cropName={targetCropObj?.nameEn || 'Ragi'}
                     onListen={(txt) => voice.speakText(txt)}
                   />
+                </Card>
+
+                <Card className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-lg font-bold text-[#1A2419]">{t('farmer.schemesTitle')}</h3>
+                      <p className="text-xs text-[#526050]">{t('farmer.schemesSubtitle')}</p>
+                    </div>
+                    <Button
+                      size="compact"
+                      variant="secondary"
+                      onClick={() => navigate('/farmer/farm?tool=schemes')}
+                    >
+                      {t('farmer.toolSchemes')}
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
+                    {schemes
+                      .filter(
+                        (s) =>
+                          s.state === 'All India' ||
+                          s.state.toLowerCase() === (activeParcel.state || '').toLowerCase()
+                      )
+                      .slice(0, 4)
+                      .map((s) => (
+                        <Card key={s.id} variant="tint" padding="sm" className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1B5E20]">
+                            <span>{s.category} · {s.state}</span>
+                            <button
+                              type="button"
+                              onClick={() => voice.speakText(`${s.name}. ${s.eligibilitySummary}`)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#1B5E20]/30 px-2 py-1 text-xs font-semibold text-[#1B5E20] cursor-pointer"
+                            >
+                              <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>{t('common.listen')}</span>
+                            </button>
+                          </div>
+                          <div className="font-bold text-sm text-[#1A2419]">{s.name}</div>
+                          <p className="text-xs text-[#526050]">{s.eligibilitySummary}</p>
+                          <a
+                            href={s.officialUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B5E20] hover:underline"
+                          >
+                            {t('farmer.officialPortal')} <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        </Card>
+                      ))}
+                  </div>
                 </Card>
               </div>
             )
@@ -2855,7 +2930,13 @@ export const FarmerWorkspace: React.FC = () => {
                       </button>
                     </div>
                     <DataBadge
-                      status={isOnline ? 'LIVE' : 'CACHED'}
+                      status={
+                        displayedMandiPrices.some((m) => !m.isDemo)
+                          ? isOnline
+                            ? 'LIVE'
+                            : 'CACHED'
+                          : 'SAMPLE'
+                      }
                       source="Agmarknet / e-NAM"
                       asOf={lastDataUpdatedAt}
                     />

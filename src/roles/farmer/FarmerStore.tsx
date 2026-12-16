@@ -62,6 +62,7 @@ export interface FarmerStoreValue {
   buyerOffers: BuyerProduceOffer[];
   setBuyerOffers: React.Dispatch<React.SetStateAction<BuyerProduceOffer[]>>;
   addParcel: (input: {
+    id?: string;
     name: string;
     state: string;
     district: string;
@@ -77,6 +78,11 @@ export interface FarmerStoreValue {
     currentCrop: string;
     roadAccess: LandParcel['roadAccess'];
     surveyNumber: string;
+    visibility?: LandParcel['visibility'];
+    usage?: LandParcel['usage'];
+    permittedArrangements?: LandParcel['permittedArrangements'];
+    minLeaseInrPerAcreYr?: number;
+    listingHeadline?: string;
   }) => Promise<boolean>;
   leaseOutParcelToOwnerMode: (parcelId: string, leasedAreaAcres: number) => Promise<boolean>;
   saveSoilAnalysis: (analysis: SoilAnalysis) => Promise<boolean>;
@@ -133,7 +139,7 @@ export const FarmerStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const [soilAnalyses, setSoilAnalyses] = useState<SoilAnalysis[]>(DEMO_SOIL_ANALYSES);
   const [crops] = useState<CropKnowledgeEntry[]>(SEED_CROPS);
-  const [schemes] = useState<typeof SEED_SCHEMES>(SEED_SCHEMES);
+  const [schemes, setSchemes] = useState<typeof SEED_SCHEMES>(SEED_SCHEMES);
   const [mspTable] = useState<typeof SEED_MSP_TABLE>(SEED_MSP_TABLE);
   const [terminology] = useState<typeof SEED_TERMINOLOGY>(SEED_TERMINOLOGY);
   const [knowledgeDocs] = useState<typeof SEED_KNOWLEDGE_DOCS>(SEED_KNOWLEDGE_DOCS);
@@ -280,6 +286,16 @@ export const FarmerStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   useEffect(() => {
     listPendingDrafts().then((d) => setPendingSyncCount(d.length));
+    if (navigator.onLine) {
+      fetch('/api/schemes')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.schemes) && data.schemes.length > 0) {
+            setSchemes(data.schemes);
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const addParcel: FarmerStoreValue['addParcel'] = useCallback(
@@ -290,17 +306,19 @@ export const FarmerStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
         user?.activeMode === 'farmer' || input.ownershipStatus === 'leased_in'
           ? effectiveFarmerUid
           : null;
-      const id = `parcel_${Date.now()}`;
+      const id = input.id || `parcel_${Date.now()}`;
       const { approxLat, approxLng } = roundCoordinatesForPrivacy(input.lat, input.lng);
       const geohash = encodeGeohash(approxLat, approxLng, 6);
       const now = new Date().toISOString();
+      const visibility = input.visibility || (user?.activeMode === 'landowner' ? 'public' : 'private');
+      const usage = input.usage || (operatorUid ? 'self_cultivated' : 'idle');
 
       const parcel: LandParcel = {
         id,
         ownerUid,
         ownerId: ownerUid,
         operatorUid,
-        usage: operatorUid ? 'self_cultivated' : 'idle',
+        usage,
         name: input.name,
         state: input.state,
         district: input.district,
@@ -314,10 +332,13 @@ export const FarmerStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
         waterSource: input.waterSource,
         irrigationType: input.irrigationType,
         ownershipStatus: input.ownershipStatus,
-        visibility: 'private',
+        visibility,
         currentCrop: input.currentCrop,
         previousCrops: [],
         roadAccess: input.roadAccess,
+        permittedArrangements: input.permittedArrangements,
+        minLeaseInrPerAcreYr: input.minLeaseInrPerAcreYr,
+        listingHeadline: input.listingHeadline,
         isDemo: user?.isDemo,
         updatedAt: now,
       };
@@ -345,6 +366,9 @@ export const FarmerStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
           visibility: parcel.visibility,
           currentCrop: parcel.currentCrop,
           roadAccess: parcel.roadAccess,
+          ...(parcel.permittedArrangements ? { permittedArrangements: parcel.permittedArrangements } : {}),
+          ...(typeof parcel.minLeaseInrPerAcreYr === 'number' ? { minLeaseInrPerAcreYr: parcel.minLeaseInrPerAcreYr } : {}),
+          ...(parcel.listingHeadline ? { listingHeadline: parcel.listingHeadline } : {}),
           updatedAt: parcel.updatedAt,
         });
         if (!okPublic) return false;

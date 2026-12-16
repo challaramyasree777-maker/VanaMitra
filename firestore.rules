@@ -84,12 +84,12 @@ service cloud.firestore {
 
     function isValidLandParcel(data) {
       return data.keys().hasAll(['id', 'ownerId', 'name', 'areaAcres', 'visibility'])
-        && data.keys().hasOnly(['id', 'ownerUid', 'ownerId', 'operatorUid', 'usage', 'leasedAreaAcres', 'leasedFromMaskedLabel', 'name', 'state', 'district', 'taluk', 'village', 'areaAcres', 'approxLat', 'approxLng', 'geohash', 'soilType', 'waterSource', 'irrigationType', 'ownershipStatus', 'visibility', 'currentCrop', 'roadAccess', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'ownerId', 'operatorUid', 'usage', 'leasedAreaAcres', 'leasedFromMaskedLabel', 'name', 'state', 'district', 'taluk', 'village', 'areaAcres', 'approxLat', 'approxLng', 'geohash', 'soilType', 'waterSource', 'irrigationType', 'ownershipStatus', 'visibility', 'currentCrop', 'roadAccess', 'permittedArrangements', 'minLeaseInrPerAcreYr', 'listingHeadline', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.ownerId)
         && (!('ownerUid' in data) || isValidId(data.ownerUid))
         && (!('operatorUid' in data) || data.operatorUid == null || isValidId(data.operatorUid))
-        && (!('usage' in data) || data.usage in ['self_cultivated', 'leased_out', 'partly_leased', 'idle'])
+        && (!('usage' in data) || data.usage in ['self_cultivated', 'leased_out', 'partly_leased', 'idle', 'idle_for_lease'])
         && (!('leasedAreaAcres' in data) || (data.leasedAreaAcres is number && data.leasedAreaAcres >= 0 && data.leasedAreaAcres <= 50000))
         && (!('leasedFromMaskedLabel' in data) || (data.leasedFromMaskedLabel is string && data.leasedFromMaskedLabel.size() <= 120))
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120

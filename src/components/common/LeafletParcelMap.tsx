@@ -9,6 +9,7 @@ export interface MapMarkerItem {
   label: string;
   subtitle?: string;
   approximateCircleMeters?: number;
+  tone?: 'parcel' | 'facility';
 }
 
 export const LeafletParcelMap: React.FC<{
@@ -65,16 +66,17 @@ export const LeafletParcelMap: React.FC<{
     map.setView([centerLat, centerLng], zoom);
 
     markers.forEach((m) => {
+      const isFacility = m.tone === 'facility';
       const circle = L.circle([m.lat, m.lng], {
-        color: '#1B5E20',
-        fillColor: '#43A047',
-        fillOpacity: 0.22,
-        radius: m.approximateCircleMeters || 2500,
+        color: isFacility ? '#1565C0' : '#1B5E20',
+        fillColor: isFacility ? '#1E88E5' : '#43A047',
+        fillOpacity: isFacility ? 0.35 : 0.22,
+        radius: m.approximateCircleMeters || (isFacility ? 450 : 2500),
       });
       circle.bindPopup(
         `<div style="font-family:sans-serif;font-size:13px;"><strong>${m.label}</strong>${
           m.subtitle ? `<br/><span>${m.subtitle}</span>` : ''
-        }<br/><span style="color:#526050;font-size:11px;">${popupZoneText}</span></div>`
+        }${isFacility ? '' : `<br/><span style="color:#526050;font-size:11px;">${popupZoneText}</span>`}</div>`
       );
       circle.addTo(group);
     });

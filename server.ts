@@ -49,6 +49,7 @@ import {
   generateTtsAudio,
   mintVoiceLiveToken,
   openServerVoiceLiveSession,
+  recommendLandAlternativesWithGemini,
   runAskMitra,
   runVoiceTurnFallback,
   transcribeAudioWithGemini,
@@ -378,7 +379,8 @@ app.post('/api/ai/soil-analyze', verifyFirebaseBearer, async (req: Authenticated
       dialectStyle,
       body.regionalSoilContext
     );
-    res.json({ ok: true, mode, ...out });
+    const parsedObj = (out.parsed && typeof out.parsed === 'object' ? out.parsed : {}) as Record<string, unknown>;
+    res.json({ ok: true, mode, ...parsedObj, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     const errorCode =
@@ -388,6 +390,37 @@ app.post('/api/ai/soil-analyze', verifyFirebaseBearer, async (req: Authenticated
           ? 'AI_SCRIPT_VALIDATION_FAILED'
           : 'AI_UPSTREAM_FAILED';
     res.status(503).json({ errorCode });
+  }
+});
+
+app.post('/api/ai/land-recommendations', verifyFirebaseBearer, async (req: AuthenticatedRequest, res) => {
+  const allowed = await checkRateLimitPersistent(`landrec:${req.authUser!.uid}`, 20);
+  if (!allowed) {
+    res.status(429).json({ errorCode: 'RATE_LIMIT_EXCEEDED' });
+    return;
+  }
+  if (!(await requireGeminiBudget(res))) return;
+  const b = (req.body || {}) as Record<string, unknown>;
+  try {
+    const out = await recommendLandAlternativesWithGemini({
+      parcelName: String(b.parcelName || 'Land Parcel'),
+      district: String(b.district || ''),
+      state: String(b.state || 'Karnataka'),
+      areaAcres: Number(b.areaAcres) || 1,
+      soilType: String(b.soilType || 'Loam'),
+      waterSource: String(b.waterSource || 'rainfed'),
+      roadAccess: String(b.roadAccess || 'paved'),
+      facilities: Array.isArray(b.facilities) ? (b.facilities as Array<{ name?: string; typeCode?: string; type?: string; distanceKm?: number }>) : [],
+      soilGridsPh: typeof b.soilGridsPh === 'number' ? b.soilGridsPh : undefined,
+      rainNext3DaysMm: typeof b.rainNext3DaysMm === 'number' ? b.rainNext3DaysMm : undefined,
+      language: typeof b.language === 'string' ? b.language : 'en',
+    });
+    res.json({ ok: true, ...out });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(503).json({
+      errorCode: msg === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
+    });
   }
 });
 
@@ -408,7 +441,26 @@ app.post('/api/ai/crop-health', verifyFirebaseBearer, async (req: AuthenticatedR
 
   try {
     const out = await analyzeCropDiseaseWithGemini(imageBase64, mimeType, cropName, language, dialectStyle);
-    res.json({ ok: true, ...out });
+    const parsedObj = (out.parsed && typeof out.parsed === 'object' ? out.parsed : {}) as Record<string, unknown>;
+    const altCauses = Array.isArray(parsedObj.alternativeCauses) ? parsedObj.alternativeCauses : [];
+    const safeSteps = Array.isArray(parsedObj.safeImmediateSteps) ? parsedObj.safeImmediateSteps : [];
+    const ipmSteps = Array.isArray(parsedObj.preventionAndIpm) ? parsedObj.preventionAndIpm : [];
+    const normalizedPossibilities = Array.isArray(parsedObj.possibilities)
+      ? parsedObj.possibilities
+      : [
+          ...(parsedObj.possibleIssue
+            ? [{ label: String(parsedObj.possibleIssue), confidence: Number(parsedObj.confidence) || 0.7 }]
+            : []),
+          ...altCauses.map((c) => ({ label: String(c), confidence: 0.35 })),
+        ];
+    res.json({
+      ok: true,
+      ...parsedObj,
+      symptomsSummary: parsedObj.symptomsSummary || parsedObj.visibleEvidence || parsedObj.possibleIssue,
+      possibilities: normalizedPossibilities,
+      safeActions: Array.isArray(parsedObj.safeActions) ? parsedObj.safeActions : [...safeSteps, ...ipmSteps],
+      ...out,
+    });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     const errorCode =
@@ -418,6 +470,37 @@ app.post('/api/ai/crop-health', verifyFirebaseBearer, async (req: AuthenticatedR
           ? 'AI_SCRIPT_VALIDATION_FAILED'
           : 'AI_UPSTREAM_FAILED';
     res.status(503).json({ errorCode });
+  }
+});
+
+app.post('/api/ai/land-recommendations', verifyFirebaseBearer, async (req: AuthenticatedRequest, res) => {
+  const allowed = await checkRateLimitPersistent(`landrec:${req.authUser!.uid}`, 20);
+  if (!allowed) {
+    res.status(429).json({ errorCode: 'RATE_LIMIT_EXCEEDED' });
+    return;
+  }
+  if (!(await requireGeminiBudget(res))) return;
+  const b = (req.body || {}) as Record<string, unknown>;
+  try {
+    const out = await recommendLandAlternativesWithGemini({
+      parcelName: String(b.parcelName || 'Land Parcel'),
+      district: String(b.district || ''),
+      state: String(b.state || 'Karnataka'),
+      areaAcres: Number(b.areaAcres) || 1,
+      soilType: String(b.soilType || 'Loam'),
+      waterSource: String(b.waterSource || 'rainfed'),
+      roadAccess: String(b.roadAccess || 'paved'),
+      facilities: Array.isArray(b.facilities) ? (b.facilities as Array<{ name?: string; typeCode?: string; type?: string; distanceKm?: number }>) : [],
+      soilGridsPh: typeof b.soilGridsPh === 'number' ? b.soilGridsPh : undefined,
+      rainNext3DaysMm: typeof b.rainNext3DaysMm === 'number' ? b.rainNext3DaysMm : undefined,
+      language: typeof b.language === 'string' ? b.language : 'en',
+    });
+    res.json({ ok: true, ...out });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(503).json({
+      errorCode: msg === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
+    });
   }
 });
 

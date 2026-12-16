@@ -253,6 +253,31 @@ export const apiClient = {
     return res.json();
   },
 
+  async fetchLandRecommendations(payload: {
+    parcelName: string;
+    district: string;
+    state: string;
+    areaAcres: number;
+    soilType: string;
+    waterSource: string;
+    roadAccess: string;
+    facilities: Array<{ name?: string; typeCode?: string; type?: string; distanceKm?: number }>;
+    soilGridsPh?: number;
+    rainNext3DaysMm?: number;
+    language?: string;
+  }) {
+    const headers = await getAuthHeaders();
+    if (!headers.Authorization) {
+      return { ok: false, errorCode: 'AUTH_REQUIRED_FOR_MODE', suitablePathways: [] };
+    }
+    const res = await fetch('/api/ai/land-recommendations', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
   async translateText(text: string, fromLang: string, toLang: string, dialectStyle?: string) {
     const headers = await getAuthHeaders();
     if (!headers.Authorization) {

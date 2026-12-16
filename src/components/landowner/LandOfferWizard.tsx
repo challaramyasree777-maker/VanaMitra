@@ -113,7 +113,7 @@ export const LandOfferWizard: React.FC<LandOfferWizardProps> = ({
       id: `parcel_${Date.now()}`,
       ownerId,
       ownerUid,
-      usage: 'idle_for_lease',
+      usage: 'idle',
       name: name.trim() || `${district} Plot`,
       state: defaultState || 'Karnataka',
       district: district.trim() || 'Mandya',

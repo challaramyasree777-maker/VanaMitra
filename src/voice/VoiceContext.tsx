@@ -1082,7 +1082,18 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
         }
-        const langInfo = SUPPORTED_LANGUAGES.find((l) => l.code === app.language) || SUPPORTED_LANGUAGES[0];
+        const detectReplyLang = (sample: string, fallback: LanguageCode): LanguageCode => {
+          if (/[\u0C80-\u0CFF]/.test(sample)) return 'kn';
+          if (/[\u0C00-\u0C7F]/.test(sample)) return 'te';
+          if (/[\u0B80-\u0BFF]/.test(sample)) return 'ta';
+          if (/[\u0D00-\u0D7F]/.test(sample)) return 'ml';
+          if (/[\u0980-\u09FF]/.test(sample)) return 'bn';
+          if (/[\u0900-\u097F]/.test(sample)) return fallback === 'mr' ? 'mr' : 'hi';
+          if (/[A-Za-z]/.test(sample) && !/[^\x00-\x7F]/.test(sample)) return 'en';
+          return fallback;
+        };
+        const detectedCode = detectReplyLang(cleaned, app.language);
+        const langInfo = SUPPORTED_LANGUAGES.find((l) => l.code === detectedCode) || SUPPORTED_LANGUAGES[0];
         try {
           const tts = await apiClient.fetchTtsAudio(cleaned, langInfo.englishName);
           if (tts?.audioBase64) {

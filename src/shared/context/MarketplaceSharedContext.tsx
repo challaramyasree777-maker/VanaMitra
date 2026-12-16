@@ -242,14 +242,53 @@ export const MarketplaceSharedProvider: React.FC<{ children: React.ReactNode }> 
             where('operatorUid', '==', fbUser.uid),
             limit(25)
           );
-          const [pSnap, opSnap] = await Promise.all([getDocs(qOwner), getDocs(qOperator)]);
-          const loaded = [...pSnap.docs, ...opSnap.docs].map((d) => d.data() as LandParcel);
+          const qPublic = query(
+            collection(db, 'landParcels'),
+            where('visibility', '==', 'public'),
+            limit(50)
+          );
+          const qBidsOwner = query(
+            collection(db, 'landBids'),
+            where('parcelOwnerId', '==', fbUser.uid),
+            limit(50)
+          );
+          const qBidsBidder = query(
+            collection(db, 'landBids'),
+            where('bidderUserId', '==', fbUser.uid),
+            limit(50)
+          );
+          const emptySnap = { docs: [] as Array<{ data: () => unknown }> };
+          const [pSnap, opSnap, pubSnap, bOwnerSnap, bBidderSnap] = await Promise.all([
+            getDocs(qOwner).catch(() => emptySnap),
+            getDocs(qOperator).catch(() => emptySnap),
+            getDocs(qPublic).catch(() => emptySnap),
+            getDocs(qBidsOwner).catch(() => emptySnap),
+            getDocs(qBidsBidder).catch(() => emptySnap),
+          ]);
+          const loadedMap = new Map<string, LandParcel>();
+          for (const d of [...pSnap.docs, ...opSnap.docs, ...pubSnap.docs]) {
+            const p = d.data() as LandParcel;
+            if (p && p.id) loadedMap.set(p.id, p);
+          }
+          const loaded = Array.from(loadedMap.values());
           if (loaded.length > 0) {
             setParcels((prev) => {
               const ids = new Set(loaded.map((l) => l.id));
               return [...loaded, ...prev.filter((p) => !ids.has(p.id))];
             });
             setLastDataUpdatedAt(new Date().toISOString());
+          }
+          const bidMap = new Map<string, LandBid>();
+          for (const d of [...bOwnerSnap.docs, ...bBidderSnap.docs]) {
+            const b = d.data() as LandBid;
+            if (b && b.id) bidMap.set(b.id, b);
+          }
+          const loadedBids = Array.from(bidMap.values());
+          if (loadedBids.length > 0) {
+            setBids((prev) => {
+              const ids = new Set(loadedBids.map((b) => b.id));
+              return [...loadedBids, ...prev.filter((b) => !ids.has(b.id))];
+            });
           }
         } catch (err) {
           console.warn('Firestore profile lookup skipped:', err);

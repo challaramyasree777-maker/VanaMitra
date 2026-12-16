@@ -444,7 +444,7 @@ export interface LandAuditReport {
     alternateUseSuitability: LandAuditGauge;
   };
   elevationMeters?: number;
-  nearbyFacilities: Array<{ name: string; type: string; distanceKm: number }>;
+  nearbyFacilities: Array<{ name: string; type?: string; typeCode?: string; distanceKm: number; lat?: number; lng?: number }>;
   indicativeRentRangeInrPerAcreYear: [number, number];
   rentAssumptions: string;
   suitablePathways: Array<{

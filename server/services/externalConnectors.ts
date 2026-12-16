@@ -514,26 +514,34 @@ export async function reverseGeocodeIndia(lat: number, lng: number) {
 
 export async function fetchNearbyFacilitiesOverpass(lat: number, lng: number) {
   try {
-    const query = `[out:json][timeout:6];(node["amenity"="marketplace"](around:18000,${lat},${lng});node["place"~"town|village"](around:12000,${lat},${lng});way["highway"~"primary|secondary|trunk"](around:8000,${lat},${lng}););out center 10;`;
+    const query = `[out:json][timeout:7];(node["amenity"~"marketplace|fuel"](around:18000,${lat},${lng});way["building"="warehouse"](around:18000,${lat},${lng});node["power"~"substation|plant"](around:18000,${lat},${lng});node["shop"~"agrarian|farm"](around:18000,${lat},${lng});node["place"~"town|village"](around:12000,${lat},${lng});way["highway"~"primary|secondary|trunk"](around:8000,${lat},${lng}););out center 15;`;
     const resp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(7000),
     });
     if (!resp.ok) throw new Error(`Overpass HTTP ${resp.status}`);
     const json = (await resp.json()) as {
       elements?: Array<{ type: string; tags?: Record<string, string>; lat?: number; lon?: number; center?: { lat: number; lon: number } }>;
     };
-    const items = (json.elements || []).slice(0, 6).map((el) => {
+    const items = (json.elements || []).slice(0, 10).map((el) => {
       const eLat = el.lat ?? el.center?.lat ?? lat;
       const eLng = el.lon ?? el.center?.lon ?? lng;
       const dKm = Math.round(Math.hypot((eLat - lat) * 111, (eLng - lng) * 105) * 10) / 10;
-      const typeCode = el.tags?.amenity || el.tags?.place || (el.tags?.highway ? 'highway' : 'facility');
+      const typeCode =
+        el.tags?.amenity ||
+        el.tags?.building ||
+        el.tags?.power ||
+        el.tags?.shop ||
+        el.tags?.place ||
+        (el.tags?.highway ? 'highway' : 'facility');
       return {
         typeCode,
-        name: el.tags?.name || el.tags?.ref || '',
+        name: el.tags?.name || el.tags?.ref || typeCode,
         distanceKm: dKm,
+        lat: eLat,
+        lng: eLng,
         sourceKey: 'sources.osmOverpass.live',
       };
     });

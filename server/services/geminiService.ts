@@ -546,7 +546,7 @@ export async function analyzeSoilImageWithGemini(
   const validated = await executeWithScriptRetry(targetLang, async (stricterSuffix) => {
     const prompt =
       mode === 'soil_photo'
-        ? `Analyze this soil photograph.${regionalNote} STRICT TRUTHFULNESS: You CANNOT measure exact plot NPK, pH, or organic carbon from a photograph alone; if regional SoilGrids/Open-Meteo telemetry is provided, cross-check visual traits against it while clearly stating it is a regional 250m grid baseline and recommending a Soil Health Card lab test. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
+        ? `Carefully inspect this specific soil photograph and classify the ACTUAL soil type visible in the image (for example: Black Cotton / Vertisol, Alluvial Soil, Red Loam, Laterite Soil, Sandy Loam, Clay Loam, Silty Loam, or Peaty/Organic Soil) based on the photo's real colour (dark black/charcoal vs reddish-orange vs pale tan/sandy vs grey-brown), cracking pattern, clod structure, and surface moisture — do NOT assume Red Loam if the photo shows dark black, sandy, clayey, or alluvial soil.${regionalNote} STRICT TRUTHFULNESS: You CANNOT measure exact plot NPK, pH, or organic carbon from a photograph alone; if regional SoilGrids/Open-Meteo telemetry is provided, cross-check visual traits against it while clearly stating it is a regional 250m grid baseline and recommending a Soil Health Card lab test. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
         : `Extract Soil Health Card (SHC) or lab test numbers visible in this document photo. Only extract values clearly printed; omit unreadable fields. Translate labName into ${langLabel} if applicable.${stricterSuffix}`;
 
     const { response, modelUsed } = await generateContentWithFallback((model) => ({
@@ -1143,7 +1143,7 @@ export async function transcribeAudioWithGemini(
   }
   const targetLang = normalizeTargetLang(language);
   const langLabel = LANG_DISPLAY_NAMES[targetLang] || targetLang;
-  const prompt = `Transcribe the spoken audio accurately verbatim. If the speaker speaks an Indian language (especially ${langLabel}) or mixes English farm words with ${langLabel}, write the Indian language parts in native script (or ${langLabel} script) cleanly. Return ONLY the transcribed text, nothing else.`;
+  const prompt = `Transcribe the spoken audio accurately verbatim in WHATEVER language the speaker actually spoke (e.g., Kannada, Hindi, Telugu, Tamil, Marathi, Bengali, Malayalam, or English), using that language's native Unicode script. Do NOT translate to English or another language (use ${langLabel} only as a tie-breaker if ambiguous). Return ONLY the transcribed text, nothing else.`;
 
   try {
     const sttModel = getAiModelConfig().sttModel;
@@ -1342,9 +1342,7 @@ export function buildVoiceCopilotSystemInstruction(ctx?: {
   const langLabel = LANG_DISPLAY_NAMES[targetLang] || 'Simple Indian English';
   const dialectHint = ctx?.dialectStyle ? `, dialect hint: ${ctx.dialectStyle}` : '';
   const langRule =
-    targetLang !== 'en'
-      ? `- STRICT SELECTED LANGUAGE RULE: The user has selected ${langLabel} (code: "${targetLang}"${dialectHint}). If they speak/type in an Indian script (Kannada/Hindi/Telugu/Tamil/Marathi/Bengali/Malayalam), reply naturally in the SAME language as their utterance; otherwise ALWAYS reply strictly in ${langLabel} using native Unicode script — even for Romanized words or mixed English farm terms (like "open mandi prices" or "maadi" / "bhav batao"). Do NOT switch to English unless asked.`
-      : `- Selected language is Simple Indian English (code: "en"). Always match the language of the user's utterance: if they speak/type in Kannada, Hindi, Telugu, Tamil, Marathi, Bengali, or Malayalam, reply kindly in that same Indian language and script; otherwise reply in Simple Indian English.`;
+    `- SAME-LANGUAGE RULE: Always detect the language the user is speaking or typing in THIS turn (Kannada, Hindi, Telugu, Tamil, Marathi, Bengali, Malayalam, English, or another supported language) and reply naturally in THAT SAME language using native Unicode script — even if the UI is set to ${langLabel} (${targetLang}${dialectHint}). Only fall back to ${langLabel} if the spoken/typed utterance is ambiguous or Romanized Indian language without clear script.`;
 
   return `You are VanaMitra Voice Copilot — an action-oriented multilingual assistant that operates VanaMitra by calling registered tools.
 
@@ -1732,7 +1730,7 @@ export async function runVoiceTurnFallback(params: {
 CURRENT APP SNAPSHOT (JSON):
 ${JSON.stringify(params.contextSnapshot || {}, null, 2)}
 
-When you need to navigate or run an action, call perform_action / switch_mode / set_ui_language / show_options AND also provide a concise spoken reply in ${langLabel}.`;
+When you need to navigate or run an action, call perform_action / switch_mode / set_ui_language / show_options AND also provide a concise spoken reply in the SAME language the user spoke or typed (defaulting to ${langLabel} only if unclear).`;
 
   const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
   if (params.audioBase64) {
@@ -1747,7 +1745,7 @@ When you need to navigate or run an action, call perform_action / switch_mode / 
     parts.push({ text: safeText });
   } else if (params.audioBase64) {
     parts.push({
-      text: `Listen to the user voice command, match their goal to VanaMitra tools, execute perform_action/switch_mode/set_ui_language/show_options, and reply in <= 2 short sentences strictly in ${langLabel}.`,
+      text: `Listen to the user voice command, match their goal to VanaMitra tools, execute perform_action/switch_mode/set_ui_language/show_options, and reply in <= 2 short sentences in the SAME language the user spoke (defaulting to ${langLabel} only if unclear).`,
     });
   }
 
@@ -2400,4 +2398,110 @@ Message: ${safeMsg}`,
       modelId: 'template_fallback',
     };
   }
+}
+
+export async function recommendLandAlternativesWithGemini(params: {
+  parcelName: string;
+  district: string;
+  state: string;
+  areaAcres: number;
+  soilType: string;
+  waterSource: string;
+  roadAccess: string;
+  facilities: Array<{ name?: string; typeCode?: string; type?: string; distanceKm?: number }>;
+  soilGridsPh?: number;
+  rainNext3DaysMm?: number;
+  language?: string;
+}): Promise<{
+  suitablePathways: Array<{
+    pathway: string;
+    whyItFits: string;
+    requirements: string;
+    risks: string;
+    needsVerification: string;
+  }>;
+  rentAssumptions: string;
+  modelUsed: string;
+}> {
+  const targetLang = normalizeTargetLang(params.language);
+  const langLabel = LANG_DISPLAY_NAMES[targetLang] || 'Simple Indian English';
+  const facilitySummary =
+    params.facilities.length > 0
+      ? params.facilities
+          .slice(0, 8)
+          .map((f) => `${f.name || f.typeCode || f.type || 'Facility'} (${f.typeCode || f.type || 'infra'}, ${f.distanceKm ?? '?'} km)`)
+          .join('; ')
+      : 'No major mapped facilities within 18 km (rural/remote plot)';
+
+  const prompt = `A passive landowner has a ${params.areaAcres}-acre land parcel "${sanitizePromptInput(params.parcelName, 80)}" in ${sanitizePromptInput(params.district, 60)}, ${sanitizePromptInput(params.state, 60)} with no agro-company offer yet.
+Parcel details: soil=${params.soilType}, water=${params.waterSource}, road=${params.roadAccess}${typeof params.soilGridsPh === 'number' ? `, SoilGrids pH ~${params.soilGridsPh}` : ''}${typeof params.rainNext3DaysMm === 'number' ? `, 3-day rain forecast ${params.rainNext3DaysMm} mm` : ''}.
+Nearby OpenStreetMap facilities & infrastructure: ${facilitySummary}.
+
+Recommend 3 practical, realistic alternative ways to monetize or use this land (for example: cold storage / agri-warehouse if near highway/mandi, solar power lease if near substation/dry land, polyhouse/nursery if borewell+road, agroforestry/timber plantation for low-supervision, dairy/fodder hub, or virtual land pooling).
+Keep JSON keys in English, and write ALL string values strictly in ${langLabel} using plain everyday language.`;
+
+  const ai = getAiClient();
+  if (!ai) {
+    if (isGroqConfigured()) {
+      const groq = await runGroqAskMitra({
+        systemInstruction: `Return strict JSON with keys: rentAssumptions (string) and suitablePathways (array of 3 objects with keys: pathway, whyItFits, requirements, risks, needsVerification). Write all values in ${langLabel}.`,
+        query: prompt,
+      });
+      try {
+        const parsed = JSON.parse(groq.answer) as {
+          suitablePathways?: Array<{ pathway: string; whyItFits: string; requirements: string; risks: string; needsVerification: string }>;
+          rentAssumptions?: string;
+        };
+        if (Array.isArray(parsed.suitablePathways) && parsed.suitablePathways.length > 0) {
+          return {
+            suitablePathways: parsed.suitablePathways.slice(0, 3),
+            rentAssumptions: parsed.rentAssumptions || '',
+            modelUsed: groq.modelUsed,
+          };
+        }
+      } catch {
+        // fall through
+      }
+    }
+    throw new Error('GEMINI_API_KEY_NOT_CONFIGURED');
+  }
+
+  const { response, modelUsed } = await generateContentWithFallback((model) => ({
+    model,
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          rentAssumptions: { type: Type.STRING },
+          suitablePathways: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                pathway: { type: Type.STRING },
+                whyItFits: { type: Type.STRING },
+                requirements: { type: Type.STRING },
+                risks: { type: Type.STRING },
+                needsVerification: { type: Type.STRING },
+              },
+              required: ['pathway', 'whyItFits', 'requirements', 'risks', 'needsVerification'],
+            },
+          },
+        },
+        required: ['rentAssumptions', 'suitablePathways'],
+      },
+    },
+  }));
+
+  const parsed = JSON.parse(response.text || '{}') as {
+    suitablePathways?: Array<{ pathway: string; whyItFits: string; requirements: string; risks: string; needsVerification: string }>;
+    rentAssumptions?: string;
+  };
+  return {
+    suitablePathways: Array.isArray(parsed.suitablePathways) ? parsed.suitablePathways.slice(0, 3) : [],
+    rentAssumptions: parsed.rentAssumptions || '',
+    modelUsed,
+  };
 }

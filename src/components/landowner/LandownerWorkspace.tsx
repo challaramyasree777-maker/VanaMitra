@@ -162,6 +162,23 @@ export const LandownerWorkspace: React.FC = () => {
         apiClient.fetchFacilities(activeParcel.approxLat, activeParcel.approxLng).catch(() => null),
       ]);
 
+      const nearbyList = Array.isArray(facilities?.facilities) ? facilities.facilities : [];
+      const aiRec = await apiClient
+        .fetchLandRecommendations({
+          parcelName: activeParcel.name,
+          district: activeParcel.district,
+          state: activeParcel.state,
+          areaAcres: activeParcel.areaAcres,
+          soilType: activeParcel.soilType,
+          waterSource: activeParcel.waterSource,
+          roadAccess: activeParcel.roadAccess,
+          facilities: nearbyList,
+          soilGridsPh: grids?.ph,
+          rainNext3DaysMm: weather?.next3DaysRainMm,
+          language,
+        })
+        .catch(() => null);
+
       const soilScore =
         activeParcel.soilType.toLowerCase().includes('black') ||
         activeParcel.soilType.toLowerCase().includes('loam')
@@ -211,11 +228,15 @@ export const LandownerWorkspace: React.FC = () => {
           },
         },
         elevationMeters: weather?.elevationMeters || 620,
-        nearbyFacilities: Array.isArray(facilities?.facilities) ? facilities.facilities : [],
+        nearbyFacilities: nearbyList,
         indicativeRentRangeInrPerAcreYear: [baseRentMin, baseRentMax],
         rentAssumptions:
+          (aiRec?.rentAssumptions && String(aiRec.rentAssumptions).trim()) ||
           'Indicative non-binding benchmark based on local soil class, water access, and road connectivity. Actual lease depends on tenure, deposit, and state laws.',
-        suitablePathways: [
+        suitablePathways:
+          Array.isArray(aiRec?.suitablePathways) && aiRec.suitablePathways.length > 0
+            ? aiRec.suitablePathways
+            : [
           {
             pathway: 'Contract Farming / Seed Multiplication',
             whyItFits: `${activeParcel.areaAcres} acres in ${activeParcel.district} suits Tur, Millet, or Oilseed blocks.`,
@@ -456,6 +477,29 @@ export const LandownerWorkspace: React.FC = () => {
                 </span>
               </Button>
             </div>
+
+            {activeParcel && parcelBids.length === 0 && (
+              <Card variant="tint" padding="sm" className="flex flex-wrap items-center justify-between gap-3 border border-[#1B5E20]/25">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="text-sm font-bold text-[#1A2419]">
+                    {t('landowner.runAuditBtn')}
+                  </div>
+                  <p className="text-xs text-[#526050]">
+                    {t('landowner.auditDesc')}
+                  </p>
+                </div>
+                <Button
+                  size="compact"
+                  onClick={() => {
+                    navigate('/landowner/land?tool=audit');
+                    void runRemoteAudit();
+                  }}
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>{t('landowner.runAuditAction')}</span>
+                </Button>
+              </Card>
+            )}
           </Card>
 
           {/* Compact Typical Lease Rates Reference Card (ONLY from in-app comparable offers; "not enough data yet" if < 5) */}
@@ -947,11 +991,40 @@ export const LandownerWorkspace: React.FC = () => {
                         </label>
 
                         {currentAudit.nearbyFacilities.length > 0 && (
-                          <div className="text-xs text-[#526050]">
-                            <strong>{t('landowner.nearbyOsmPrefix')}</strong>{' '}
-                            {currentAudit.nearbyFacilities
-                              .map((f) => `${f.name} (${f.distanceKm} km)`)
-                              .join(' · ')}
+                          <div className="space-y-3">
+                            <div className="text-xs text-[#526050]">
+                              <strong>{t('landowner.nearbyOsmPrefix')}</strong>{' '}
+                              {currentAudit.nearbyFacilities
+                                .map((f) => `${f.name || f.typeCode || f.type || 'Facility'} (${f.distanceKm} km)`)
+                                .join(' · ')}
+                            </div>
+                            <LeafletParcelMap
+                              centerLat={activeParcel.approxLat}
+                              centerLng={activeParcel.approxLng}
+                              zoom={11}
+                              heightClass="h-56 sm:h-64"
+                              markers={[
+                                {
+                                  id: activeParcel.id,
+                                  lat: activeParcel.approxLat,
+                                  lng: activeParcel.approxLng,
+                                  label: activeParcel.name,
+                                  subtitle: `${activeParcel.areaAcres} ${t('common.acShort')} · ${activeParcel.district}`,
+                                  approximateCircleMeters: 2000,
+                                  tone: 'parcel',
+                                },
+                                ...currentAudit.nearbyFacilities
+                                  .filter((f) => typeof f.lat === 'number' && typeof f.lng === 'number')
+                                  .map((f, idx) => ({
+                                    id: `fac_${idx}`,
+                                    lat: f.lat as number,
+                                    lng: f.lng as number,
+                                    label: f.name || f.typeCode || f.type || 'Facility',
+                                    subtitle: `${f.typeCode || f.type || 'infra'} · ${f.distanceKm} km`,
+                                    tone: 'facility' as const,
+                                  })),
+                              ]}
+                            />
                           </div>
                         )}
                       </div>
@@ -1719,11 +1792,12 @@ export const LandownerWorkspace: React.FC = () => {
         defaultDistrict={activeParcel?.district || 'Mandya'}
         onPublish={(parcel, photos, surveyNum) => {
           void addParcel({
+            id: parcel.id,
             name: parcel.name,
             state: parcel.state,
             district: parcel.district,
             taluk: parcel.taluk || parcel.district,
-            village: parcel.district,
+            village: parcel.village || parcel.taluk || parcel.district,
             areaAcres: parcel.areaAcres,
             lat: parcel.approxLat,
             lng: parcel.approxLng,
@@ -1734,6 +1808,11 @@ export const LandownerWorkspace: React.FC = () => {
             currentCrop: parcel.currentCrop,
             roadAccess: parcel.roadAccess,
             surveyNumber: surveyNum || 'Protected',
+            visibility: parcel.visibility,
+            usage: parcel.usage,
+            permittedArrangements: parcel.permittedArrangements,
+            minLeaseInrPerAcreYr: parcel.minLeaseInrPerAcreYr,
+            listingHeadline: parcel.listingHeadline,
           });
           if (photos.length > 0) {
             setParcelPhotos((prev) => ({ ...prev, [parcel.id]: photos }));

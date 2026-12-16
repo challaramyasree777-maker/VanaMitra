@@ -296,6 +296,7 @@ export interface AppContextValue {
   lockScreenNow: () => void;
 
   addParcel: (input: {
+    id?: string;
     name: string;
     state: string;
     district: string;
@@ -311,6 +312,11 @@ export interface AppContextValue {
     currentCrop: string;
     roadAccess: LandParcel['roadAccess'];
     surveyNumber: string;
+    visibility?: ParcelVisibility;
+    usage?: LandParcel['usage'];
+    permittedArrangements?: LandParcel['permittedArrangements'];
+    minLeaseInrPerAcreYr?: number;
+    listingHeadline?: string;
   }) => Promise<boolean>;
   updateParcelVisibility: (parcelId: string, visibility: ParcelVisibility) => Promise<boolean>;
   leaseOutParcelToOwnerMode: (parcelId: string, leasedAreaAcres: number) => Promise<boolean>;
