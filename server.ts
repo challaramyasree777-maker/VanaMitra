@@ -423,8 +423,15 @@ app.post('/api/ai/land-recommendations', verifyFirebaseBearer, async (req: Authe
     res.json({ ok: true, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    res.status(503).json({
-      errorCode: msg === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
+    const status = (err as { status?: number })?.status;
+    const isQuota = status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
+    res.status(isQuota ? 429 : 503).json({
+      errorCode:
+        msg === 'GEMINI_API_KEY_NOT_CONFIGURED'
+          ? 'GEMINI_KEY_NOT_CONFIGURED'
+          : isQuota
+            ? 'AI_QUOTA_EXCEEDED'
+            : 'AI_UPSTREAM_FAILED',
     });
   }
 });
@@ -508,8 +515,15 @@ app.post('/api/ai/land-recommendations', verifyFirebaseBearer, async (req: Authe
     res.json({ ok: true, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    res.status(503).json({
-      errorCode: msg === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
+    const status = (err as { status?: number })?.status;
+    const isQuota = status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
+    res.status(isQuota ? 429 : 503).json({
+      errorCode:
+        msg === 'GEMINI_API_KEY_NOT_CONFIGURED'
+          ? 'GEMINI_KEY_NOT_CONFIGURED'
+          : isQuota
+            ? 'AI_QUOTA_EXCEEDED'
+            : 'AI_UPSTREAM_FAILED',
     });
   }
 });
@@ -613,8 +627,15 @@ app.post('/api/ai/transcribe', verifyFirebaseBearer, async (req: AuthenticatedRe
     res.json({ ok: true, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    res.status(503).json({
-      errorCode: msg === 'GEMINI_API_KEY_NOT_CONFIGURED' ? 'GEMINI_KEY_NOT_CONFIGURED' : 'AI_UPSTREAM_FAILED',
+    const status = (err as { status?: number })?.status;
+    const isQuota = status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
+    res.status(isQuota ? 429 : 503).json({
+      errorCode:
+        msg === 'GEMINI_API_KEY_NOT_CONFIGURED'
+          ? 'GEMINI_KEY_NOT_CONFIGURED'
+          : isQuota
+            ? 'AI_QUOTA_EXCEEDED'
+            : 'AI_UPSTREAM_FAILED',
     });
   }
 });

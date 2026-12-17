@@ -96,7 +96,9 @@ export const apiClient = {
   },
 
   async fetchWeather(lat: number, lng: number) {
-    const res = await fetch(`/api/data/weather?lat=${lat}&lng=${lng}`);
+    const res = await fetch(`/api/data/weather?lat=${lat}&lng=${lng}`, {
+      signal: AbortSignal.timeout(12000),
+    });
     if (!res.ok) throw new LocalizedApiError('WEATHER_FETCH_FAILED');
     return res.json();
   },
@@ -110,7 +112,9 @@ export const apiClient = {
   },
 
   async fetchFacilities(lat: number, lng: number) {
-    const res = await fetch(`/api/data/facilities?lat=${lat}&lng=${lng}`);
+    const res = await fetch(`/api/data/facilities?lat=${lat}&lng=${lng}`, {
+      signal: AbortSignal.timeout(12000),
+    });
     if (!res.ok) throw new LocalizedApiError('FACILITIES_FETCH_FAILED');
     return res.json();
   },
@@ -126,7 +130,9 @@ export const apiClient = {
     displayName: string;
     source: string;
   }> {
-    const res = await fetch(`/api/data/reverse-geocode?lat=${lat}&lng=${lng}`);
+    const res = await fetch(`/api/data/reverse-geocode?lat=${lat}&lng=${lng}`, {
+      signal: AbortSignal.timeout(10000),
+    });
     if (!res.ok) throw new LocalizedApiError('GEOCODE_FAILED');
     return res.json();
   },
@@ -285,9 +291,18 @@ export const apiClient = {
     const res = await fetch('/api/ai/land-recommendations', {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify(payload),
     });
-    return res.json();
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') {
+      return {
+        ok: false,
+        errorCode: res.status === 429 ? 'AI_QUOTA_EXCEEDED' : 'AI_UPSTREAM_FAILED',
+        suitablePathways: [],
+      };
+    }
+    return data;
   },
 
   async translateText(text: string, fromLang: string, toLang: string, dialectStyle?: string) {

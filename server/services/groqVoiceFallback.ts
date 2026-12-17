@@ -3,7 +3,7 @@ import { sanitizePromptInput } from '../../src/domain/validators';
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_STT_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 
-const GROQ_CHAT_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_CHAT_MODEL = 'qwen/qwen3.8-27b';
 const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 const GROQ_STT_MODEL = 'whisper-large-v3-turbo';
 
