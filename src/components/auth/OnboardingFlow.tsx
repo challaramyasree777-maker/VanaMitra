@@ -181,6 +181,12 @@ export const OnboardingFlow: React.FC = () => {
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsNotice, setGpsNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [step]);
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setGpsNotice(t('common.gps_unavailable'));
@@ -510,7 +516,7 @@ export const OnboardingFlow: React.FC = () => {
       </header>
 
       <main>
-        <Screen className="pt-4">
+        <Screen className="pt-4 pb-24">
         {/* Compact Stepper (5 clear steps) */}
         <nav aria-label={t('onboarding.stepsAria')} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {(

@@ -141,7 +141,7 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
       url.searchParams.set('filters[state]', state);
       if (commodity) url.searchParams.set('filters[commodity]', commodity);
 
-      const resp = await fetch(url.toString(), { signal: AbortSignal.timeout(7000) });
+      const resp = await fetch(url.toString(), { signal: AbortSignal.timeout(11000) });
       if (resp.ok) {
         const json = (await resp.json()) as {
           records?: Array<{
@@ -546,16 +546,30 @@ export async function reverseGeocodeIndia(lat: number, lng: number) {
 export async function fetchNearbyFacilitiesOverpass(lat: number, lng: number) {
   try {
     const query = `[out:json][timeout:7];(node["amenity"~"marketplace|fuel"](around:18000,${lat},${lng});way["building"="warehouse"](around:18000,${lat},${lng});node["power"~"substation|plant"](around:18000,${lat},${lng});node["shop"~"agrarian|farm"](around:18000,${lat},${lng});node["place"~"town|village"](around:12000,${lat},${lng});way["highway"~"primary|secondary|trunk"](around:8000,${lat},${lng}););out center 15;`;
-    const resp = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!resp.ok) throw new Error(`Overpass HTTP ${resp.status}`);
-    const json = (await resp.json()) as {
+    const endpoints = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+    ];
+    let json: {
       elements?: Array<{ type: string; tags?: Record<string, string>; lat?: number; lon?: number; center?: { lat: number; lon: number } }>;
-    };
+    } | null = null;
+    for (const ep of endpoints) {
+      try {
+        const resp = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: AbortSignal.timeout(6500),
+        });
+        if (resp.ok) {
+          json = (await resp.json()) as typeof json;
+          break;
+        }
+      } catch {
+        // try next mirror
+      }
+    }
+    if (!json) throw new Error('Overpass mirrors unavailable');
     const items = (json.elements || []).slice(0, 10).map((el) => {
       const eLat = el.lat ?? el.center?.lat ?? lat;
       const eLng = el.lon ?? el.center?.lon ?? lng;
