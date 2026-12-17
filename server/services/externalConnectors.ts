@@ -592,6 +592,41 @@ export async function fetchNearbyFacilitiesOverpass(lat: number, lng: number) {
     });
     return { available: true, freshnessStatus: 'LIVE' as const, facilities: items };
   } catch {
+    // Fallback to OpenStreetMap Photon reverse-nearby if Overpass mirrors are rate-limited
+    try {
+      const photonUrl = `https://photon.komoot.io/reverse?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&limit=6`;
+      const pResp = await fetch(photonUrl, { signal: AbortSignal.timeout(5000) });
+      if (pResp.ok) {
+        const pJson = (await pResp.json()) as {
+          features?: Array<{
+            geometry?: { coordinates?: [number, number] };
+            properties?: { name?: string; osm_value?: string; city?: string; town?: string; village?: string };
+          }>;
+        };
+        const pItems = (pJson.features || [])
+          .filter((f) => f.properties?.name || f.properties?.town || f.properties?.city || f.properties?.village)
+          .slice(0, 6)
+          .map((f) => {
+            const eLng = f.geometry?.coordinates?.[0] ?? lng;
+            const eLat = f.geometry?.coordinates?.[1] ?? lat;
+            const dKm = Math.round(Math.hypot((eLat - lat) * 111, (eLng - lng) * 105) * 10) / 10;
+            const typeCode = f.properties?.osm_value || 'place';
+            return {
+              typeCode,
+              name: f.properties?.name || f.properties?.town || f.properties?.city || f.properties?.village || typeCode,
+              distanceKm: dKm,
+              lat: eLat,
+              lng: eLng,
+              sourceKey: 'sources.osmOverpass.live',
+            };
+          });
+        if (pItems.length > 0) {
+          return { available: true, freshnessStatus: 'LIVE' as const, facilities: pItems };
+        }
+      }
+    } catch {
+      // fall through to UNAVAILABLE
+    }
     return {
       available: false,
       freshnessStatus: 'UNAVAILABLE' as const,

@@ -608,9 +608,23 @@ export const OnboardingFlow: React.FC = () => {
                 <h1 className="text-2xl font-bold text-[#1A2419]">{t('tagline')}</h1>
                 <p className="text-sm text-[#526050]">{t('onboarding.introSubtitle')}</p>
               </div>
-              <Button variant="ghost" size="compact" data-voice-target="onboarding-skip-intro" onClick={() => setStep('auth')}>
-                {t('onboarding.skipIntro')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  onClick={() =>
+                    voice.speakText(
+                      `${t('tagline')}. ${INTRO_SLIDES.map((s) => `${t(s.titleKey)}: ${t(s.bodyKey)}`).join('. ')}`
+                    )
+                  }
+                >
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                  <span>{t('listen')}</span>
+                </Button>
+                <Button variant="ghost" size="compact" data-voice-target="onboarding-skip-intro" onClick={() => setStep('auth')}>
+                  {t('onboarding.skipIntro')}
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4">
@@ -644,16 +658,30 @@ export const OnboardingFlow: React.FC = () => {
         {step === 'auth' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <Card padding="lg" className={`${IS_DEMO_ENABLED ? 'lg:col-span-7' : 'lg:col-span-12 max-w-2xl mx-auto w-full'} space-y-4`}>
-              <div className="flex flex-wrap gap-2">
-                <Chip interactive active={authTab === 'phone'} onClick={() => { setAuthTab('phone'); setAuthError(null); }}>
-                  {t('onboarding.authTabPhone')}
-                </Chip>
-                <Chip interactive active={authTab === 'email_link'} onClick={() => { setAuthTab('email_link'); setAuthError(null); }}>
-                  {t('onboarding.authTabEmailLink')}
-                </Chip>
-                <Chip interactive active={authTab === 'email_password'} onClick={() => { setAuthTab('email_password'); setAuthError(null); }}>
-                  {t('onboarding.authTabEmailPass')}
-                </Chip>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <Chip interactive active={authTab === 'phone'} onClick={() => { setAuthTab('phone'); setAuthError(null); }}>
+                    {t('onboarding.authTabPhone')}
+                  </Chip>
+                  <Chip interactive active={authTab === 'email_link'} onClick={() => { setAuthTab('email_link'); setAuthError(null); }}>
+                    {t('onboarding.authTabEmailLink')}
+                  </Chip>
+                  <Chip interactive active={authTab === 'email_password'} onClick={() => { setAuthTab('email_password'); setAuthError(null); }}>
+                    {t('onboarding.authTabEmailPass')}
+                  </Chip>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  onClick={() =>
+                    voice.speakText(
+                      `${t('onboarding.step3')}. ${t('onboarding.authTabPhone')}, ${t('onboarding.authTabEmailLink')}, ${t('onboarding.authTabEmailPass')}.`
+                    )
+                  }
+                >
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                  <span>{t('listen')}</span>
+                </Button>
               </div>
 
               {authTab === 'phone' && (

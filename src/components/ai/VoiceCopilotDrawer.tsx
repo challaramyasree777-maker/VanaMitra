@@ -135,7 +135,14 @@ export const VoiceCopilotDrawer: React.FC = () => {
         >
           <div
             role="dialog"
+            aria-modal="true"
             aria-label={t('voice.drawerTitle')}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                voice.stopLiveSession();
+                voice.setDrawerOpen(false);
+              }
+            }}
             className="w-full max-w-md bg-[#FAF6EC] h-full flex flex-col border-l border-[#E2DFD5]"
           >
             {/* Header */}
@@ -174,7 +181,7 @@ export const VoiceCopilotDrawer: React.FC = () => {
               </span>
               <div className="flex items-center gap-1 flex-wrap">
                 <select
-                  aria-label={t('onboarding.selectLanguage')}
+                  aria-label={t('onboarding.chooseLanguage', { defaultValue: 'Choose your language' })}
                   value={app.language}
                   onChange={(e) => app.setLanguage(e.target.value as LanguageCode)}
                   className="rounded-lg border border-[#E2DFD5] bg-white px-2 py-1 text-xs font-semibold text-[#1A2419] cursor-pointer"
