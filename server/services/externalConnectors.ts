@@ -1,6 +1,6 @@
 import { DEMO_MANDI_PRICES, DEMO_PARCELS, DEMO_SATELLITE_OBSERVATIONS } from '../../src/domain/seedData';
 import { MandiPriceSnapshot, SatelliteObservation } from '../../src/domain/types';
-import { persistCollectionDoc } from './sharedStore';
+import { listCollectionDocs, persistCollectionDoc } from './sharedStore';
 
 export type DataFreshnessStatus = 'LIVE' | 'CACHED' | 'SAMPLE' | 'AI_ESTIMATE' | 'UNAVAILABLE';
 
@@ -202,6 +202,9 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
             sourceLabelKey: 'sources.mandi.liveLabel',
           };
         }
+        throw new Error('data.gov.in returned 0 records');
+      } else {
+        throw new Error(`data.gov.in HTTP ${resp.status}`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -214,7 +217,7 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
     }
   }
 
-  // Ladder: LIVE -> CACHED (even if expired) -> SAMPLE
+  // Ladder: LIVE -> CACHED (in-memory or Firestore) -> SAMPLE
   if (cached) {
     return {
       records: cached.records,
@@ -225,6 +228,37 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
       sourceName: 'Agmarknet (last cached fetch)',
       sourceLabelKey: 'sources.mandi.cachedLabel',
     };
+  }
+
+  try {
+    const stored = await listCollectionDocs<{
+      state?: string;
+      commodity?: string;
+      fetchedAt?: string;
+      records?: MandiPriceSnapshot[];
+    }>('marketPriceSnapshots', 25);
+    const match = (stored || []).find(
+      (doc) =>
+        Array.isArray(doc.records) &&
+        doc.records.length > 0 &&
+        (doc.state || '').toLowerCase() === state.toLowerCase() &&
+        (!commodity || (doc.commodity || '').toLowerCase() === commodity.toLowerCase())
+    );
+    if (match?.records?.length) {
+      const fetchedMs = match.fetchedAt ? Date.parse(match.fetchedAt) : Date.now();
+      mandiCache.set(cacheKey, { fetchedAt: Number.isFinite(fetchedMs) ? fetchedMs : Date.now(), records: match.records });
+      return {
+        records: match.records,
+        sourceMode: 'cached' as const,
+        freshnessStatus: 'CACHED' as const,
+        isStale: Date.now() - fetchedMs > 1000 * 60 * 60 * 72,
+        lastUpdated: match.fetchedAt || new Date().toISOString(),
+        sourceName: 'Agmarknet (Firestore cached snapshot)',
+        sourceLabelKey: 'sources.mandi.cachedLabel',
+      };
+    }
+  } catch {
+    // fall through to SAMPLE
   }
 
   const sampleFiltered = DEMO_MANDI_PRICES.filter((m) =>
