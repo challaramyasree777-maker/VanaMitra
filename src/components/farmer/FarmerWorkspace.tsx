@@ -89,6 +89,8 @@ export const FarmerWorkspace: React.FC = () => {
     mandiAlerts,
     addMandiAlert,
     removeMandiAlert,
+    pushNotification,
+    showToast,
     procurementRates,
     procurementRequests,
     produceListings,
@@ -115,6 +117,47 @@ export const FarmerWorkspace: React.FC = () => {
     parsedRoute.section === 'farm' || parsedRoute.section === 'ledger'
       ? parsedRoute.section
       : 'home';
+
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return Notification.permission;
+  });
+  const [notifPromptDismissed, setNotifPromptDismissed] = useState(false);
+
+  const handleRequestNotifications = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifPerm(perm);
+      if (perm === 'granted') {
+        showToast(t('farmer.notificationsEnabled'));
+        try {
+          new Notification('VanaMitra', { body: t('farmer.notificationsEnabled') });
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (!pushNotification || !mandiAlerts.length || !mandiPrices.length) return;
+    for (const al of mandiAlerts) {
+      const snap = mandiPrices.find((m) =>
+        m.commodity.toLowerCase().includes(al.commodity.split(' ')[0].toLowerCase())
+      );
+      if (snap && snap.modalPrice >= al.targetPriceInr) {
+        pushNotification({
+          id: `mandi_alert_${al.id}_${snap.arrivalDate}`,
+          title: `${snap.commodity}: ${formatINR(snap.modalPrice)}/qtl`,
+          body: `${snap.market} reached your target of ${formatINR(al.targetPriceInr)}/qtl (${snap.arrivalDate}).`,
+          category: 'system',
+        });
+      }
+    }
+  }, [mandiAlerts, mandiPrices, pushNotification]);
 
   const activeParcel = useMemo(
     () =>
@@ -967,6 +1010,29 @@ export const FarmerWorkspace: React.FC = () => {
       {/* ==================== FARMER HOME ==================== */}
       {activeSection === 'home' && (
         <div className="space-y-5 min-w-0">
+          {notifPerm === 'default' && !notifPromptDismissed && (
+            <Card variant="highlight" padding="sm" className="flex flex-wrap items-center justify-between gap-3 border border-[#1B5E20]/30">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <Bell className="w-5 h-5 text-[#1B5E20] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#1A2419]">
+                    {t('farmer.allowNotificationsTitle')}
+                  </div>
+                  <p className="text-xs text-[#526050]">
+                    {t('farmer.allowNotificationsDesc')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 max-w-full">
+                <Button size="compact" onClick={() => void handleRequestNotifications()}>
+                  {t('farmer.allowNotificationsBtn')}
+                </Button>
+                <Button size="compact" variant="ghost" onClick={() => setNotifPromptDismissed(true)}>
+                  {t('common.dismiss')}
+                </Button>
+              </div>
+            </Card>
+          )}
           {/* Landless vs Landed Farmer Hero */}
           {!farmerHasParcels ? (
             <Card variant="highlight" className="space-y-4">
@@ -1811,7 +1877,7 @@ export const FarmerWorkspace: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <div className="text-xs text-[#9A6700]">
+                        <div className="text-xs font-medium text-[#6D4C00]">
                           {soilGridsError || t('errors.SOILGRIDS_FETCH_FAILED')}
                         </div>
                       )}
@@ -1917,7 +1983,7 @@ export const FarmerWorkspace: React.FC = () => {
                               <p className="text-xs text-[#526050]">
                                 {item.visualObservation.plainExplanation}
                               </p>
-                              <div className="text-xs text-[#9A6700]">
+                              <div className="text-xs font-medium text-[#6D4C00]">
                                 {item.visualObservation.limitations[0]}
                               </div>
                             </>
@@ -1959,7 +2025,7 @@ export const FarmerWorkspace: React.FC = () => {
                                     : ''}
                                 </div>
                               )}
-                              <div className="text-xs text-[#9A6700]">
+                              <div className="text-xs font-medium text-[#6D4C00]">
                                 {t('farmer.regionalEstimateNote')}
                               </div>
                             </>
@@ -2784,7 +2850,7 @@ export const FarmerWorkspace: React.FC = () => {
                               })}
                             </div>
                           ) : (
-                            <div className="text-xs text-[#9A6700]">
+                            <div className="text-xs font-medium text-[#6D4C00]">
                               {t('farmer.qualitativeFallback')}
                             </div>
                           )}

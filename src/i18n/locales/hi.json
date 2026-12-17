@@ -495,6 +495,11 @@
       "green": "कम जोखिम",
       "amber": "मध्यम जोखिम",
       "red": "अधिक जोखिम"
+    },
+    "level": {
+      "low": "कम",
+      "medium": "मध्यम",
+      "high": "उच्च"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / क्विंटल",
     "mandiUnitKg": "₹ / किग्रा",
     "soilTempLabel": "सतह मिट्टी तापमान",
-    "soilMoistureLabel": "ऊपरी मिट्टी नमी"
+    "soilMoistureLabel": "ऊपरी मिट्टी नमी",
+    "allowNotificationsTitle": "मौसम, मंडी और भूमि अलर्ट की अनुमति दें",
+    "allowNotificationsDesc": "बारिश की चेतावनी, मंडी भाव और भूमि प्रस्तावों के तुरंत अलर्ट पाएं।",
+    "allowNotificationsBtn": "अनुमति दें",
+    "notificationsEnabled": "अलर्ट चालू हो गए हैं!"
   },
   "seeker": {
     "headerTitle": "ज़मीन खोजें और खेती साझेदारी",

@@ -495,6 +495,11 @@
       "green": "ಕಡಿಮೆ ಅಪಾಯ",
       "amber": "ಮಧ್ಯಮ ಅಪಾಯ",
       "red": "ಹೆಚ್ಚು ಅಪಾಯ"
+    },
+    "level": {
+      "low": "ಕಡಿಮೆ",
+      "medium": "ಮಧ್ಯಮ",
+      "high": "ಹೆಚ್ಚು"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / ಕ್ವಿಂಟಲ್",
     "mandiUnitKg": "₹ / ಕೆ.ಜಿ",
     "soilTempLabel": "ಮೇಲ್ಮೈ ಮಣ್ಣಿನ ಉಷ್ಣಾಂಶ",
-    "soilMoistureLabel": "ಮೇಲ್ಮೈ ತೇವಾಂಶ"
+    "soilMoistureLabel": "ಮೇಲ್ಮೈ ತೇವಾಂಶ",
+    "allowNotificationsTitle": "ಹವಾಮಾನ, ಮಂಡಿ ಮತ್ತು ಭೂಮಿ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಅನುಮತಿಸಿ",
+    "allowNotificationsDesc": "ಮಳೆ ಎಚ್ಚರಿಕೆ, ಮಂಡಿ ಬೆಲೆ ಮತ್ತು ಭೂಮಿ ಪ್ರಸ್ತಾಪಗಳ ತಕ್ಷಣದ ಸೂಚನೆ ಪಡೆಯಿರಿ.",
+    "allowNotificationsBtn": "ಅನುಮತಿಸಿ",
+    "notificationsEnabled": "ಎಚ್ಚರಿಕೆಗಳು ಸಕ್ರಿಯವಾಗಿವೆ!"
   },
   "seeker": {
     "headerTitle": "ಭೂಮಿ ಮತ್ತು ಕೃಷಿ ಪಾಲುದಾರಿಕೆ ಹುಡುಕಿ",

@@ -184,6 +184,7 @@ export function useApp(): AppContextValue {
     refreshGovernanceSummary: shared.refreshGovernanceSummary,
     refreshSatelliteNdvi: farmer.refreshSatelliteNdvi,
     registerFpoGroup: farmer.registerFpoGroup,
+    pushNotification: auth.pushNotification,
     markAllNotificationsRead: auth.markAllNotificationsRead,
     exportUserDataJson: farmer.exportUserDataJson,
     requestAccountDeletion: auth.requestAccountDeletion,

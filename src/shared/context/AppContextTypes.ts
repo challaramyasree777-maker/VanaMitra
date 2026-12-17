@@ -239,6 +239,7 @@ export interface AppContextValue {
   landProposals: LandInterestProposal[];
   landWantedPosts: LandWantedPost[];
   notifications: NotificationItem[];
+  pushNotification?: (item: Omit<NotificationItem, 'id' | 'createdAt' | 'read'> & { id?: string }) => void;
   auditLogs: AdminAuditLogItem[];
   visibilityLogs: VisibilityLogItem[];
   guardianDecisions: GuardianDecisionLog[];

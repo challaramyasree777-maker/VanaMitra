@@ -23,7 +23,7 @@ const WHITELIST_TOKENS = new Set([
   'HUMAN_REVIEW_ENABLED', 'verifier', 'agronomist', 'moderator', 'owner', 'false', 'true',
   'English', 'Kannada', 'Hindi', 'Telugu', 'Tamil', 'Marathi', 'Bengali', 'Malayalam',
   'Gmail', 'Udyam', 'Google', 'Guardian', 'Mitra', 'VanaMitra', 'Kisan', 'Mandi', 'Urea', 'DAP', 'FYM',
-  'OpenStreetMap', 'SoilGrids', 'Copernicus', 'Sentinel', 'Agmarknet', 'Open', 'Meteo',
+  'OpenStreetMap', 'SoilGrids', 'Copernicus', 'Sentinel', 'Agmarknet', 'Open', 'Meteo', 'CARTO', 'contributors',
 ]);
 
 async function waitForServer(url, timeoutMs = 25000) {

@@ -36,6 +36,7 @@ export function buildSecurityHeadersMiddleware() {
   return helmet({
     crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -56,6 +57,7 @@ export function buildSecurityHeadersMiddleware() {
           'blob:',
           'https://*.tile.openstreetmap.org',
           'https://tile.openstreetmap.org',
+          'https://*.basemaps.cartocdn.com',
           'https://*.googleusercontent.com',
         ],
         fontSrc: ["'self'", 'data:'],

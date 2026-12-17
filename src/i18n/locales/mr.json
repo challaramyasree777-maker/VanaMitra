@@ -495,6 +495,11 @@
       "green": "कमी धोका",
       "amber": "मध्यम धोका",
       "red": "जास्त धोका"
+    },
+    "level": {
+      "low": "कमी",
+      "medium": "मध्यम",
+      "high": "जास्त"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / क्विंटल",
     "mandiUnitKg": "₹ / किलो",
     "soilTempLabel": "पृष्ठभाग माती तापमान",
-    "soilMoistureLabel": "वरच्या मातीतील ओलावा"
+    "soilMoistureLabel": "वरच्या मातीतील ओलावा",
+    "allowNotificationsTitle": "हवामान, मंडी आणि जमीन सूचनांना अनुमती द्या",
+    "allowNotificationsDesc": "पाऊस सूचना, मंडी भाव आणि जमीन प्रस्तावांचे त्वरित अलर्ट मिळवा.",
+    "allowNotificationsBtn": "अनुमती द्या",
+    "notificationsEnabled": "सूचना सुरू झाल्या आहेत!"
   },
   "seeker": {
     "headerTitle": "जमीन आणि शेती भागीदारी शोधा",

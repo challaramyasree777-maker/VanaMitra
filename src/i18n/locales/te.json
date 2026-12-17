@@ -495,6 +495,11 @@
       "green": "తక్కువ ప్రమాదం",
       "amber": "మధ్యస్థ ప్రమాదం",
       "red": "ఎక్కువ ప్రమాదం"
+    },
+    "level": {
+      "low": "తక్కువ",
+      "medium": "మధ్యస్థం",
+      "high": "అధికం"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / క్వింటాల్",
     "mandiUnitKg": "₹ / కిలో",
     "soilTempLabel": "మట్టి ఉపరితల ఉష్ణోగ్రత",
-    "soilMoistureLabel": "పైమట్టి తేమ"
+    "soilMoistureLabel": "పైమట్టి తేమ",
+    "allowNotificationsTitle": "వాతావరణం, మండి & భూమి అలర్ట్‌లను అనుమతించండి",
+    "allowNotificationsDesc": "వర్ష హెచ్చరికలు, మండి ధరలు మరియు భూమి ఆఫర్ల తక్షణ అలర్ట్‌లు పొందండి.",
+    "allowNotificationsBtn": "అనుమతించు",
+    "notificationsEnabled": "అలర్ట్‌లు ప్రారంభమయ్యాయి!"
   },
   "seeker": {
     "headerTitle": "భూమి వెతకండి & సాగు భాగస్వామ్యం",

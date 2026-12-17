@@ -79,6 +79,7 @@ export interface AuthSessionContextValue {
   requestAccountDeletion: () => void;
   notifications: NotificationItem[];
   setNotifications: React.Dispatch<React.SetStateAction<NotificationItem[]>>;
+  pushNotification: (item: Omit<NotificationItem, 'id' | 'createdAt' | 'read'> & { id?: string }) => void;
   markAllNotificationsRead: () => void;
   auditLogs: AdminAuditLogItem[];
   setAuditLogs: React.Dispatch<React.SetStateAction<AdminAuditLogItem[]>>;
@@ -402,6 +403,34 @@ export const AuthSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (sharedPhonePin) setPinLocked(true);
   }, [sharedPhonePin]);
 
+  const pushNotification = useCallback(
+    (item: Omit<NotificationItem, 'id' | 'createdAt' | 'read'> & { id?: string }) => {
+      const id = item.id || `notif_${Date.now()}`;
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === id)) return prev;
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(item.title, { body: item.body });
+          } catch {
+            // ignore in environments without Notification constructor
+          }
+        }
+        return [
+          {
+            id,
+            title: item.title,
+            body: item.body,
+            category: item.category,
+            createdAt: new Date().toISOString(),
+            read: false,
+          },
+          ...prev,
+        ];
+      });
+    },
+    []
+  );
+
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
@@ -467,6 +496,7 @@ export const AuthSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     requestAccountDeletion,
     notifications,
     setNotifications,
+    pushNotification,
     markAllNotificationsRead,
     auditLogs,
     setAuditLogs,

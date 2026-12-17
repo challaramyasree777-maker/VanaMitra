@@ -495,6 +495,11 @@
       "green": "குறைந்த ஆபத்து",
       "amber": "மிதமான ஆபத்து",
       "red": "அதிக ஆபத்து"
+    },
+    "level": {
+      "low": "குறைவு",
+      "medium": "நடுத்தரம்",
+      "high": "அதிகம்"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / குவிண்டால்",
     "mandiUnitKg": "₹ / கிலோ",
     "soilTempLabel": "மேற்பரப்பு மண் வெப்பம்",
-    "soilMoistureLabel": "மேல் மண் ஈரப்பதம்"
+    "soilMoistureLabel": "மேல் மண் ஈரப்பதம்",
+    "allowNotificationsTitle": "வானிலை, மண்டி & நில எச்சரிக்கைகளை அனுமதிக்கவும்",
+    "allowNotificationsDesc": "மழை எச்சரிக்கை, மண்டி விலை மற்றும் நில சலுகை அறிவிப்புகளைப் பெறுங்கள்.",
+    "allowNotificationsBtn": "அனுமதி",
+    "notificationsEnabled": "அறிவிப்புகள் இயக்கப்பட்டுள்ளன!"
   },
   "seeker": {
     "headerTitle": "நிலம் & பண்ணைக் கூட்டாண்மை தேடு",

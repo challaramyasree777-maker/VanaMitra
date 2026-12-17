@@ -495,6 +495,11 @@
       "green": "കുറഞ്ഞ അപകടസാധ്യത",
       "amber": "മിതമായ അപകടസാധ്യത",
       "red": "ഉയർന്ന അപകടസാധ്യത"
+    },
+    "level": {
+      "low": "കുറഞ്ഞത്",
+      "medium": "മിതമായത്",
+      "high": "ഉയർന്നത്"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / ക്വിന്റൽ",
     "mandiUnitKg": "₹ / കിലോ",
     "soilTempLabel": "മേൽമണ്ണ് താപനില",
-    "soilMoistureLabel": "മേൽമണ്ണ് ഈർപ്പം"
+    "soilMoistureLabel": "മേൽമണ്ണ് ഈർപ്പം",
+    "allowNotificationsTitle": "കാലാവസ്ഥ, മണ്ടി, ഭൂമി അലർട്ടുകൾ അനുവദിക്കുക",
+    "allowNotificationsDesc": "മഴ മുന്നറിയിപ്പുകൾ, മണ്ടി വില, ഭൂമി ഓഫറുകൾ എന്നിവയുടെ അലർട്ടുകൾ ലഭിക്കുക.",
+    "allowNotificationsBtn": "അനുവദിക്കുക",
+    "notificationsEnabled": "അലർട്ടുകൾ പ്രവർത്തനക്ഷമമായി!"
   },
   "seeker": {
     "headerTitle": "ഭൂമിയും കൃഷി പങ്കാളിത്തവും കണ്ടെത്തുക",

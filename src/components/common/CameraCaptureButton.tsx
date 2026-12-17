@@ -191,7 +191,7 @@ export const CameraCaptureButton: React.FC<CameraCaptureButtonProps> = ({
         type="button"
         disabled={disabled}
         onClick={handleOpenCamera}
-        className="flex-1 min-h-[56px] px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+        className="flex-1 min-h-[56px] px-4 py-3 rounded-xl bg-[#1B5E20] hover:bg-[#144618] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
       >
         <Camera className="w-5 h-5 shrink-0" />
         <span>{cameraLabel || t('common.use_camera')}</span>

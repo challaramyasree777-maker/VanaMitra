@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { DEMO_MANDI_PRICES, DEMO_PARCELS, DEMO_SATELLITE_OBSERVATIONS } from '../../src/domain/seedData';
 import { MandiPriceSnapshot, SatelliteObservation } from '../../src/domain/types';
 import { listCollectionDocs, persistCollectionDoc } from './sharedStore';
@@ -141,7 +143,13 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
       url.searchParams.set('filters[state]', state);
       if (commodity) url.searchParams.set('filters[commodity]', commodity);
 
-      const resp = await fetch(url.toString(), { signal: AbortSignal.timeout(11000) });
+      const resp = await fetch(url.toString(), {
+        headers: {
+          'User-Agent': 'VanaMitra/1.0 (https://vanamitra.app)',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(11000),
+      });
       if (resp.ok) {
         const json = (await resp.json()) as {
           records?: Array<{
@@ -256,6 +264,37 @@ export async function fetchMandiPrices(state = 'Karnataka', commodity?: string) 
         sourceName: 'Agmarknet (Firestore cached snapshot)',
         sourceLabelKey: 'sources.mandi.cachedLabel',
       };
+    }
+  } catch {
+    // fall through to SAMPLE
+  }
+
+  try {
+    const snapPath = path.join(process.cwd(), 'data', 'curated', 'mandi_snapshot.json');
+    if (fs.existsSync(snapPath)) {
+      const parsed = JSON.parse(fs.readFileSync(snapPath, 'utf8')) as {
+        fetchedAt?: string;
+        records?: MandiPriceSnapshot[];
+      };
+      const allSnap = Array.isArray(parsed.records) ? parsed.records : [];
+      const filtered = allSnap.filter(
+        (m) =>
+          (m.state || '').toLowerCase() === state.toLowerCase() &&
+          (!commodity || (m.commodity || '').toLowerCase().includes(commodity.toLowerCase()))
+      );
+      if (filtered.length > 0) {
+        const snapIso = parsed.fetchedAt || filtered[0]?.fetchedAt || new Date().toISOString();
+        const snapMs = Date.parse(snapIso);
+        return {
+          records: filtered,
+          sourceMode: 'cached' as const,
+          freshnessStatus: 'CACHED' as const,
+          isStale: Number.isFinite(snapMs) ? Date.now() - snapMs > 1000 * 60 * 60 * 72 : false,
+          lastUpdated: snapIso,
+          sourceName: 'Agmarknet (data.gov.in snapshot)',
+          sourceLabelKey: 'sources.mandi.cachedLabel',
+        };
+      }
     }
   } catch {
     // fall through to SAMPLE

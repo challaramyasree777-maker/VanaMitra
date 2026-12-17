@@ -495,6 +495,11 @@
       "green": "কম ঝুঁকি",
       "amber": "মাঝারি ঝুঁকি",
       "red": "উচ্চ ঝুঁকি"
+    },
+    "level": {
+      "low": "কম",
+      "medium": "মাঝারি",
+      "high": "বেশি"
     }
   },
   "onboarding": {
@@ -771,7 +776,11 @@
     "mandiUnitQtl": "₹ / কুইন্টাল",
     "mandiUnitKg": "₹ / কেজি",
     "soilTempLabel": "ভূপৃষ্ঠের মাটির তাপমাত্রা",
-    "soilMoistureLabel": "উপরের মাটির আর্দ্রতা"
+    "soilMoistureLabel": "উপরের মাটির আর্দ্রতা",
+    "allowNotificationsTitle": "আবহাওয়া, মান্ডি ও জমির সতর্কতা অনুমতি দিন",
+    "allowNotificationsDesc": "বৃষ্টির সতর্কতা, মান্ডি দাম এবং জমির প্রস্তাবের তাৎক্ষণিক সতর্কতা পান।",
+    "allowNotificationsBtn": "অনুমতি দিন",
+    "notificationsEnabled": "সতর্কতা চালু হয়েছে!"
   },
   "seeker": {
     "headerTitle": "জমি ও চাষের অংশীদারিত্ব খুঁজুন",
