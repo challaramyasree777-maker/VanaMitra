@@ -1435,7 +1435,8 @@
     "SOIL_SAVE_FAILED": "Could not save soil analysis.",
     "VOICE_TOKEN_FAILED": "Live voice token unavailable; using push-to-talk or command panel.",
     "VOICE_TURN_FAILED": "Voice request failed; try typing or selecting a quick option.",
-    "VOICE_OTP_BLOCKED": "For your safety, OTPs, PINs, and passwords cannot be spoken or filled by voice. Please tap the keypad manually."
+    "VOICE_OTP_BLOCKED": "For your safety, OTPs, PINs, and passwords cannot be spoken or filled by voice. Please tap the keypad manually.",
+    "AI_QUOTA_EXCEEDED": "Daily AI quota reached on server; please retry later or upgrade API billing."
   },
   "notices": {
     "MATCH_LAND_PRIVACY_NOTE": "Only owner-permitted Confidential or Public parcels are matched; exact survey numbers stay private.",

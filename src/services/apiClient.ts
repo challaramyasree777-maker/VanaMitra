@@ -102,7 +102,9 @@ export const apiClient = {
   },
 
   async fetchSoilGrids(lat: number, lng: number) {
-    const res = await fetch(`/api/data/soilgrids?lat=${lat}&lng=${lng}`);
+    const res = await fetch(`/api/data/soilgrids?lat=${lat}&lng=${lng}`, {
+      signal: AbortSignal.timeout(12000),
+    });
     if (!res.ok) throw new LocalizedApiError('SOILGRIDS_FETCH_FAILED');
     return res.json();
   },
@@ -222,6 +224,7 @@ export const apiClient = {
     const res = await fetch('/api/ai/soil-analyze', {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(35000),
       body: JSON.stringify({
         imageBase64,
         mimeType,
@@ -231,7 +234,11 @@ export const apiClient = {
         regionalSoilContext,
       }),
     });
-    return res.json();
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') {
+      return { errorCode: res.status === 429 ? 'AI_QUOTA_EXCEEDED' : 'AI_UPSTREAM_FAILED' };
+    }
+    return data;
   },
 
   async analyzeCropHealth(
@@ -248,9 +255,14 @@ export const apiClient = {
     const res = await fetch('/api/ai/crop-health', {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(35000),
       body: JSON.stringify({ imageBase64, mimeType, cropName, language, dialectStyle }),
     });
-    return res.json();
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') {
+      return { errorCode: res.status === 429 ? 'AI_QUOTA_EXCEEDED' : 'AI_UPSTREAM_FAILED' };
+    }
+    return data;
   },
 
   async fetchLandRecommendations(payload: {

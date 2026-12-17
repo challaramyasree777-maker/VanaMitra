@@ -374,38 +374,60 @@ export async function fetchParcelWeather(lat: number, lng: number) {
   }
 }
 
+const soilGridsCache = new Map<string, { fetchedAt: number; payload: Record<string, unknown> }>();
+
+async function queryIsricSoilGrids(lat: number, lng: number) {
+  const tryPoint = async (pLat: number, pLng: number) => {
+    const url = `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${pLng.toFixed(4)}&lat=${pLat.toFixed(4)}&property=sand&property=silt&property=clay&property=phh2o&property=soc&property=nitrogen&depth=0-30cm&value=mean`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    if (!resp.ok) throw new Error(`SoilGrids HTTP ${resp.status}`);
+    const data = (await resp.json()) as {
+      properties?: {
+        layers?: Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
+      };
+    };
+    const layers = data.properties?.layers || [];
+    const pick = (name: string) => layers.find((l) => l.name === name)?.depths?.[0]?.values?.mean;
+    const sand = pick('sand');
+    const silt = pick('silt');
+    const clay = pick('clay');
+    const phRaw = pick('phh2o');
+    const socRaw = pick('soc');
+    const nRaw = pick('nitrogen');
+    if (sand === undefined && phRaw === undefined) return null;
+    return {
+      sandPct: sand !== undefined ? Math.round(sand / 10) : undefined,
+      siltPct: silt !== undefined ? Math.round(silt / 10) : undefined,
+      clayPct: clay !== undefined ? Math.round(clay / 10) : undefined,
+      ph: phRaw !== undefined ? Math.round((phRaw / 10) * 10) / 10 : undefined,
+      organicCarbonGkg: socRaw !== undefined ? Math.round((socRaw / 10) * 10) / 10 : undefined,
+      nitrogenCgkg: nRaw,
+    };
+  };
+
+  const primary = await tryPoint(lat, lng);
+  if (primary) return primary;
+  // Some rounded/urban coordinates sit on a masked SoilGrids pixel; probe ~500 m nearby once
+  const nearby = await tryPoint(lat + 0.005, lng + 0.005);
+  if (nearby) return nearby;
+  throw new Error('SoilGrids empty');
+}
+
 export async function fetchSoilGridsEstimate(lat: number, lng: number) {
+  const cacheKey = `${lat.toFixed(2)}:${lng.toFixed(2)}`;
+  const cached = soilGridsCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < 1000 * 60 * 60 * 12) {
+    return {
+      ...cached.payload,
+      freshnessStatus: 'CACHED' as const,
+    };
+  }
+
   const [sgRes, omSoilRes] = await Promise.allSettled([
-    (async () => {
-      const url = `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lng.toFixed(4)}&lat=${lat.toFixed(4)}&property=sand&property=silt&property=clay&property=phh2o&property=soc&property=nitrogen&depth=0-30cm&value=mean`;
-      const resp = await fetch(url, { signal: AbortSignal.timeout(6000) });
-      if (!resp.ok) throw new Error(`SoilGrids HTTP ${resp.status}`);
-      const data = (await resp.json()) as {
-        properties?: {
-          layers?: Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
-        };
-      };
-      const layers = data.properties?.layers || [];
-      const pick = (name: string) => layers.find((l) => l.name === name)?.depths?.[0]?.values?.mean;
-      const sand = pick('sand');
-      const silt = pick('silt');
-      const clay = pick('clay');
-      const phRaw = pick('phh2o');
-      const socRaw = pick('soc');
-      const nRaw = pick('nitrogen');
-      if (sand === undefined && phRaw === undefined) throw new Error('SoilGrids empty');
-      return {
-        sandPct: sand !== undefined ? Math.round(sand / 10) : undefined,
-        siltPct: silt !== undefined ? Math.round(silt / 10) : undefined,
-        clayPct: clay !== undefined ? Math.round(clay / 10) : undefined,
-        ph: phRaw !== undefined ? Math.round((phRaw / 10) * 10) / 10 : undefined,
-        organicCarbonGkg: socRaw !== undefined ? Math.round((socRaw / 10) * 10) / 10 : undefined,
-        nitrogenCgkg: nRaw,
-      };
-    })(),
+    queryIsricSoilGrids(lat, lng),
     (async () => {
       const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=soil_temperature_0cm,soil_moisture_0_to_1cm,soil_moisture_3_to_9cm`;
-      const resp = await fetch(omUrl, { signal: AbortSignal.timeout(5000) });
+      const resp = await fetch(omUrl, { signal: AbortSignal.timeout(6000) });
       if (!resp.ok) throw new Error(`Open-Meteo Soil HTTP ${resp.status}`);
       const json = (await resp.json()) as {
         current?: {
@@ -433,7 +455,7 @@ export async function fetchSoilGridsEstimate(lat: number, lng: number) {
       freshnessBadge: 'LIVE',
       lastSuccessfulUpdate: nowIso,
     });
-    return {
+    const payload = {
       available: true,
       freshnessStatus: 'LIVE' as const,
       sourceName: sg && om
@@ -446,6 +468,15 @@ export async function fetchSoilGridsEstimate(lat: number, lng: number) {
       observedAt: nowIso.slice(0, 10),
       ...(sg || {}),
       ...(om || {}),
+    };
+    soilGridsCache.set(cacheKey, { fetchedAt: Date.now(), payload });
+    return payload;
+  }
+
+  if (cached) {
+    return {
+      ...cached.payload,
+      freshnessStatus: 'CACHED' as const,
     };
   }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -291,6 +291,18 @@ export const FarmerWorkspace: React.FC = () => {
   // Soil Intelligence State
   const [soilBusy, setSoilBusy] = useState(false);
   const [soilStatusMsg, setSoilStatusMsg] = useState<string | null>(null);
+  const [soilIsError, setSoilIsError] = useState(false);
+  const [lastSoilPayload, setLastSoilPayload] = useState<{
+    base64: string;
+    mimeType: string;
+    kb: number;
+    mode: 'soil_photo' | 'shc_extract';
+  } | null>(null);
+  const [liveSoilGrids, setLiveSoilGrids] = useState<
+    (SoilAnalysis['regionalDataset'] & { freshnessStatus?: 'LIVE' | 'CACHED' | 'UNAVAILABLE' }) | null
+  >(null);
+  const [soilGridsLoading, setSoilGridsLoading] = useState(false);
+  const [soilGridsError, setSoilGridsError] = useState<string | null>(null);
   const [shcPh, setShcPh] = useState('6.5');
   const [shcN, setShcN] = useState('215');
   const [shcP, setShcP] = useState('24');
@@ -303,6 +315,35 @@ export const FarmerWorkspace: React.FC = () => {
     [activeParcel, soilAnalyses]
   );
 
+  const loadIndependentSoilGrids = useCallback(async () => {
+    if (!activeParcel) return;
+    setSoilGridsLoading(true);
+    setSoilGridsError(null);
+    try {
+      const gridsRes = await apiClient.fetchSoilGrids(activeParcel.approxLat, activeParcel.approxLng);
+      if (gridsRes?.available) {
+        setLiveSoilGrids(gridsRes);
+      } else {
+        setLiveSoilGrids(null);
+        setSoilGridsError(
+          t('errors.SOILGRIDS_FETCH_FAILED', { defaultValue: 'SoilGrids 250 m baseline unavailable right now.' })
+        );
+      }
+    } catch {
+      setSoilGridsError(
+        t('errors.SOILGRIDS_FETCH_FAILED', { defaultValue: 'Could not fetch regional SoilGrids baseline.' })
+      );
+    } finally {
+      setSoilGridsLoading(false);
+    }
+  }, [activeParcel, t]);
+
+  useEffect(() => {
+    if (farmTool === 'soil' && activeParcel) {
+      void loadIndependentSoilGrids();
+    }
+  }, [farmTool, activeParcel, loadIndependentSoilGrids]);
+
   const processSoilPayload = async (
     base64: string,
     mimeType: string,
@@ -312,32 +353,56 @@ export const FarmerWorkspace: React.FC = () => {
     if (!activeParcel) return;
     setSoilBusy(true);
     setSoilStatusMsg(null);
+    setSoilIsError(false);
+    setLastSoilPayload({ base64, mimeType, kb, mode });
     try {
-      const gridsRes = await apiClient
-        .fetchSoilGrids(activeParcel.approxLat, activeParcel.approxLng)
-        .catch(() => null);
-
       const regionalSoilContext = {
-        ph: gridsRes?.ph,
-        clayPct: gridsRes?.clayPct,
-        sandPct: gridsRes?.sandPct,
-        organicCarbonGkg: gridsRes?.organicCarbonGkg,
-        soilTempC: gridsRes?.soilTempC,
-        soilMoisture0to1cm: gridsRes?.soilMoisture0to1cm,
-        soilMoisture3to9cm: gridsRes?.soilMoisture3to9cm,
+        ph: liveSoilGrids?.ph,
+        clayPct: liveSoilGrids?.clayPct,
+        sandPct: liveSoilGrids?.sandPct,
+        organicCarbonGkg: liveSoilGrids?.organicCarbonGkg,
+        soilTempC: liveSoilGrids?.soilTempC,
+        soilMoisture0to1cm: liveSoilGrids?.soilMoisture0to1cm,
+        soilMoisture3to9cm: liveSoilGrids?.soilMoisture3to9cm,
         locationLabel: `${activeParcel.village}, ${activeParcel.district}, ${activeParcel.state}`,
       };
 
-      const aiRes = await apiClient.analyzeSoilImage(
-        base64,
-        mimeType,
-        mode,
-        language,
-        undefined,
-        regionalSoilContext
-      );
+      const [gridsSettled, aiSettled] = await Promise.allSettled([
+        liveSoilGrids
+          ? Promise.resolve(liveSoilGrids)
+          : apiClient.fetchSoilGrids(activeParcel.approxLat, activeParcel.approxLng),
+        apiClient.analyzeSoilImage(
+          base64,
+          mimeType,
+          mode,
+          language,
+          undefined,
+          regionalSoilContext
+        ),
+      ]);
 
+      const gridsRes =
+        gridsSettled.status === 'fulfilled' && gridsSettled.value?.available
+          ? gridsSettled.value
+          : liveSoilGrids;
+      if (gridsSettled.status === 'fulfilled' && gridsSettled.value?.available) {
+        setLiveSoilGrids(gridsSettled.value);
+      }
+
+      if (aiSettled.status === 'rejected') {
+        const errName = aiSettled.reason instanceof Error ? aiSettled.reason.name : '';
+        setSoilIsError(true);
+        setSoilStatusMsg(
+          errName === 'TimeoutError' || errName === 'AbortError'
+            ? t('errors.AI_UPSTREAM_FAILED', { defaultValue: 'AI service timed out. Please retry.' })
+            : t('errors.AI_UPSTREAM_FAILED', { defaultValue: 'AI service temporarily unreachable; showing offline guidance.' })
+        );
+        return;
+      }
+
+      const aiRes = aiSettled.value;
       if (aiRes?.error || aiRes?.errorCode) {
+        setSoilIsError(true);
         setSoilStatusMsg(
           aiRes.error ||
             (aiRes.errorCode === 'AUTH_REQUIRED_FOR_MODE'
@@ -352,6 +417,7 @@ export const FarmerWorkspace: React.FC = () => {
       if (mode === 'soil_photo') {
         const detectedClass = typeof soilData.soilClass === 'string' ? soilData.soilClass.trim() : '';
         if (!detectedClass) {
+          setSoilIsError(true);
           setSoilStatusMsg(t('errors.AI_UPSTREAM_FAILED', { defaultValue: 'Could not classify soil from this photo. Please try a clearer soil photo.' }));
           return;
         }
@@ -385,18 +451,21 @@ export const FarmerWorkspace: React.FC = () => {
             ),
         };
         await saveSoilAnalysis(record);
-        setSoilStatusMsg(`Saved AI visual check (${kb} KB) + SoilGrids 250 m & Open-Meteo telemetry.`);
+        setSoilIsError(false);
+        setSoilStatusMsg(`Saved AI visual check (${kb} KB)${gridsRes ? ' + SoilGrids 250 m & Open-Meteo telemetry' : ''}.`);
       } else if (mode === 'shc_extract') {
         if (soilData.ph) setShcPh(String(soilData.ph));
         if (soilData.nitrogenKgHa) setShcN(String(soilData.nitrogenKgHa));
         if (soilData.phosphorusKgHa) setShcP(String(soilData.phosphorusKgHa));
         if (soilData.potassiumKgHa) setShcK(String(soilData.potassiumKgHa));
+        setSoilIsError(false);
         setSoilStatusMsg(
           'Extracted Soil Health Card values below — please verify and tick confirmation before saving.'
         );
       }
     } catch {
-      setSoilStatusMsg('Soil upload failed. Try manual Soil Health Card entry below.');
+      setSoilIsError(true);
+      setSoilStatusMsg('Soil upload failed. Try manual Soil Health Card entry below or retry.');
     } finally {
       setSoilBusy(false);
     }
@@ -1662,10 +1731,91 @@ export const FarmerWorkspace: React.FC = () => {
                       </div>
                     )}
                     {soilStatusMsg && (
-                      <Card variant="highlight" padding="sm" className="text-sm">
-                        {soilStatusMsg}
+                      <Card
+                        variant={soilIsError ? 'warning' : 'highlight'}
+                        padding="sm"
+                        className="text-sm flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span>{soilStatusMsg}</span>
+                        {soilIsError && lastSoilPayload && !soilBusy && (
+                          <Button
+                            size="compact"
+                            variant="secondary"
+                            onClick={() =>
+                              void processSoilPayload(
+                                lastSoilPayload.base64,
+                                lastSoilPayload.mimeType,
+                                lastSoilPayload.kb,
+                                lastSoilPayload.mode
+                              )
+                            }
+                          >
+                            {t('common.retry', { defaultValue: 'Retry' })}
+                          </Button>
+                        )}
                       </Card>
                     )}
+
+                    <Card variant="tint" padding="sm" className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-bold uppercase text-[#1565C0]">
+                          {t('farmer.regionalDatasetTitle')}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <DataBadge
+                            status={
+                              liveSoilGrids
+                                ? (liveSoilGrids.freshnessStatus === 'CACHED' ? 'CACHED' : 'LIVE')
+                                : 'UNAVAILABLE'
+                            }
+                            source={liveSoilGrids?.sourceName || 'ISRIC SoilGrids v2.0'}
+                            asOf={liveSoilGrids?.observedAt}
+                            compact
+                          />
+                          {!soilGridsLoading && (
+                            <Button
+                              size="compact"
+                              variant="ghost"
+                              onClick={() => void loadIndependentSoilGrids()}
+                            >
+                              {t('common.retry', { defaultValue: 'Refresh' })}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {soilGridsLoading ? (
+                        <div className="text-xs text-[#526050]">{t('common.loading', { defaultValue: 'Loading...' })}</div>
+                      ) : liveSoilGrids ? (
+                        <div className="space-y-1 text-xs text-[#1A2419]">
+                          <div className="tabular-nums">
+                            {t('farmer.claySandLine', {
+                              ph: liveSoilGrids.ph ?? '—',
+                              clay: liveSoilGrids.clayPct ?? '—',
+                              sand: liveSoilGrids.sandPct ?? '—',
+                            })}
+                          </div>
+                          {(typeof liveSoilGrids.soilTempC === 'number' ||
+                            typeof liveSoilGrids.soilMoisture0to1cm === 'number') && (
+                            <div className="text-[#1565C0] font-medium tabular-nums">
+                              {typeof liveSoilGrids.soilTempC === 'number'
+                                ? `${t('farmer.soilTempLabel')}: ${liveSoilGrids.soilTempC}°C`
+                                : ''}
+                              {typeof liveSoilGrids.soilTempC === 'number' &&
+                              typeof liveSoilGrids.soilMoisture0to1cm === 'number'
+                                ? ' · '
+                                : ''}
+                              {typeof liveSoilGrids.soilMoisture0to1cm === 'number'
+                                ? `${t('farmer.soilMoistureLabel')}: ${Math.round(liveSoilGrids.soilMoisture0to1cm * 100)}%`
+                                : ''}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-xs text-[#9A6700]">
+                          {soilGridsError || t('errors.SOILGRIDS_FETCH_FAILED')}
+                        </div>
+                      )}
+                    </Card>
 
                     <Card variant="tint" padding="sm" className="space-y-3">
                       <div className="font-bold text-sm">{t('farmer.enterShcTitle')}</div>

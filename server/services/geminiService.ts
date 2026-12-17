@@ -96,7 +96,12 @@ export async function generateContentWithFallback(
   const ladder = getAiModelConfig().fallbackLadder;
   for (const model of ladder) {
     try {
-      const response = await ai.models.generateContent(buildParams(model));
+      const response = await Promise.race([
+        ai.models.generateContent(buildParams(model)),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('GEMINI_CALL_TIMEOUT')), 18000)
+        ),
+      ]);
       return { response, modelUsed: model };
     } catch (err: unknown) {
       lastError = err;
@@ -543,46 +548,65 @@ export async function analyzeSoilImageWithGemini(
         };
 
   const regionalNote = mode === 'soil_photo' ? formatRegionalSoilContextNote(regionalSoilContext) : '';
-  const validated = await executeWithScriptRetry(targetLang, async (stricterSuffix) => {
-    const prompt =
-      mode === 'soil_photo'
-        ? `Carefully inspect this specific soil photograph and classify the ACTUAL soil type visible in the image (for example: Black Cotton / Vertisol, Alluvial Soil, Red Loam, Laterite Soil, Sandy Loam, Clay Loam, Silty Loam, or Peaty/Organic Soil) based on the photo's real colour (dark black/charcoal vs reddish-orange vs pale tan/sandy vs grey-brown), cracking pattern, clod structure, and surface moisture — do NOT assume Red Loam if the photo shows dark black, sandy, clayey, or alluvial soil.${regionalNote} STRICT TRUTHFULNESS: You CANNOT measure exact plot NPK, pH, or organic carbon from a photograph alone; if regional SoilGrids/Open-Meteo telemetry is provided, cross-check visual traits against it while clearly stating it is a regional 250m grid baseline and recommending a Soil Health Card lab test. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
-        : `Extract Soil Health Card (SHC) or lab test numbers visible in this document photo. Only extract values clearly printed; omit unreadable fields. Translate labName into ${langLabel} if applicable.${stricterSuffix}`;
+  let validated: Awaited<ReturnType<typeof executeWithScriptRetry<{ parsed: Record<string, unknown>; modelUsed: string }>>>;
+  try {
+    validated = await executeWithScriptRetry(targetLang, async (stricterSuffix) => {
+      const prompt =
+        mode === 'soil_photo'
+          ? `Carefully inspect this specific soil photograph and classify the ACTUAL soil type visible in the image (for example: Black Cotton / Vertisol, Alluvial Soil, Red Loam, Laterite Soil, Sandy Loam, Clay Loam, Silty Loam, or Peaty/Organic Soil) based on the photo's real colour (dark black/charcoal vs reddish-orange vs pale tan/sandy vs grey-brown), cracking pattern, clod structure, and surface moisture — do NOT assume Red Loam if the photo shows dark black, sandy, clayey, or alluvial soil.${regionalNote} STRICT TRUTHFULNESS: You CANNOT measure exact plot NPK, pH, or organic carbon from a photograph alone; if regional SoilGrids/Open-Meteo telemetry is provided, cross-check visual traits against it while clearly stating it is a regional 250m grid baseline and recommending a Soil Health Card lab test. Keep JSON keys in English, and write ALL string values strictly in ${langLabel}${dialectStyle ? ` (${dialectStyle})` : ''}.${stricterSuffix}`
+          : `Extract Soil Health Card (SHC) or lab test numbers visible in this document photo. Only extract values clearly printed; omit unreadable fields. Translate labName into ${langLabel} if applicable.${stricterSuffix}`;
 
-    const { response, modelUsed } = await generateContentWithFallback((model) => ({
-      model,
-      contents: {
-        parts: [
-          { inlineData: { mimeType, data: imageBase64 } },
-          { text: prompt },
-        ],
-      },
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: schema,
-      },
-    }));
+      const { response, modelUsed } = await generateContentWithFallback((model) => ({
+        model,
+        contents: {
+          parts: [
+            { inlineData: { mimeType, data: imageBase64 } },
+            { text: prompt },
+          ],
+        },
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: schema,
+        },
+      }));
 
-    const parsed = JSON.parse(response.text || '{}') as Record<string, unknown>;
-    const textToValidate =
-      mode === 'soil_photo'
-        ? extractStringsForScriptCheck({
-            soilClass: parsed.soilClass,
-            texture: parsed.texture,
-            moistureIndicator: parsed.moistureIndicator,
-            cracking: parsed.cracking,
-            colour: parsed.colour,
-            organicMatterIndicator: parsed.organicMatterIndicator,
-            plainExplanation: parsed.plainExplanation,
-            limitations: parsed.limitations,
-          })
-        : String(parsed.labName || 'SHC');
+      const parsed = JSON.parse(response.text || '{}') as Record<string, unknown>;
+      const textToValidate =
+        mode === 'soil_photo'
+          ? extractStringsForScriptCheck({
+              soilClass: parsed.soilClass,
+              texture: parsed.texture,
+              moistureIndicator: parsed.moistureIndicator,
+              cracking: parsed.cracking,
+              colour: parsed.colour,
+              organicMatterIndicator: parsed.organicMatterIndicator,
+              plainExplanation: parsed.plainExplanation,
+              limitations: parsed.limitations,
+            })
+          : String(parsed.labName || 'SHC');
 
-    return {
-      textToValidate: mode === 'shc_extract' && !parsed.labName ? 'SHC' : textToValidate,
-      result: { parsed, modelUsed },
-    };
-  });
+      return {
+        textToValidate: mode === 'shc_extract' && !parsed.labName ? 'SHC' : textToValidate,
+        result: { parsed, modelUsed },
+      };
+    });
+  } catch (err: unknown) {
+    if (isGroqConfigured()) {
+      try {
+        const groqOut = await analyzeSoilWithGroqVision(
+          imageBase64,
+          mimeType,
+          mode,
+          targetLang,
+          regionalSoilContext
+        );
+        return { parsed: groqOut.result, modelUsed: groqOut.modelUsed };
+      } catch {
+        // Preserve original Gemini error (e.g. 429 RESOURCE_EXHAUSTED)
+      }
+    }
+    throw err;
+  }
 
   if (!validated.ok) {
     if (isGroqConfigured()) {

@@ -383,13 +383,18 @@ app.post('/api/ai/soil-analyze', verifyFirebaseBearer, async (req: Authenticated
     res.json({ ok: true, mode, ...parsedObj, ...out });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
+    const status = (err as { status?: number })?.status;
+    const isQuota =
+      status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
     const errorCode =
       msg === 'GEMINI_API_KEY_NOT_CONFIGURED'
         ? 'GEMINI_KEY_NOT_CONFIGURED'
-        : msg === 'AI_SCRIPT_VALIDATION_FAILED'
-          ? 'AI_SCRIPT_VALIDATION_FAILED'
-          : 'AI_UPSTREAM_FAILED';
-    res.status(503).json({ errorCode });
+        : isQuota
+          ? 'AI_QUOTA_EXCEEDED'
+          : msg === 'AI_SCRIPT_VALIDATION_FAILED'
+            ? 'AI_SCRIPT_VALIDATION_FAILED'
+            : 'AI_UPSTREAM_FAILED';
+    res.status(isQuota ? 429 : 503).json({ errorCode });
   }
 });
 
@@ -463,13 +468,18 @@ app.post('/api/ai/crop-health', verifyFirebaseBearer, async (req: AuthenticatedR
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
+    const status = (err as { status?: number })?.status;
+    const isQuota =
+      status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
     const errorCode =
       msg === 'GEMINI_API_KEY_NOT_CONFIGURED'
         ? 'GEMINI_KEY_NOT_CONFIGURED'
-        : msg === 'AI_SCRIPT_VALIDATION_FAILED'
-          ? 'AI_SCRIPT_VALIDATION_FAILED'
-          : 'AI_UPSTREAM_FAILED';
-    res.status(503).json({ errorCode });
+        : isQuota
+          ? 'AI_QUOTA_EXCEEDED'
+          : msg === 'AI_SCRIPT_VALIDATION_FAILED'
+            ? 'AI_SCRIPT_VALIDATION_FAILED'
+            : 'AI_UPSTREAM_FAILED';
+    res.status(isQuota ? 429 : 503).json({ errorCode });
   }
 });
 
